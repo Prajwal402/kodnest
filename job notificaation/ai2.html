@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>AI Resume Builder</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+
+<!-- Fonts -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Playfair+Display:wght@500;600&display=swap" rel="stylesheet">
+
+<style>
+/* ================= KodNest Premium Design ================= */
+:root {
+  --bg: #F7F6F3;
+  --text: #111111;
+  --border: rgba(0,0,0,0.12);
+  --accent: #8B0000;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: Inter, system-ui, sans-serif;
+}
+
+h1, h2, h3 {
+  font-family: "Playfair Display", serif;
+}
+
+.container {
+  max-width: 1200px;
+  margin: auto;
+  padding: 24px;
+}
+
+.topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid var(--border);
+  padding: 16px 24px;
+}
+
+.nav a {
+  margin-left: 24px;
+  text-decoration: none;
+  color: #555;
+  font-size: 14px;
+}
+
+.nav a.active {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.card {
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 24px;
+}
+
+input, textarea {
+  width: 100%;
+  border: 1px solid var(--border);
+  padding: 10px;
+  border-radius: 4px;
+  font-family: inherit;
+}
+
+label {
+  font-size: 13px;
+  color: #444;
+}
+
+button {
+  background: var(--accent);
+  color: #fff;
+  border: none;
+  padding: 10px 16px;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+/* ================= Layout ================= */
+.grid {
+  display: grid;
+  gap: 24px;
+}
+
+.grid-2 {
+  grid-template-columns: 1fr 1fr;
+}
+
+.section {
+  margin-bottom: 24px;
+}
+
+/* ================= Resume Preview ================= */
+.resume {
+  background: #fff;
+  border: 1px solid var(--border);
+  padding: 40px;
+  min-height: 800px;
+}
+
+.resume h2 {
+  margin-bottom: 4px;
+}
+
+.resume hr {
+  border: none;
+  border-top: 1px solid #000;
+  margin: 16px 0;
+}
+</style>
+</head>
+
+<body>
+
+<!-- ================= TOP NAV ================= -->
+<header class="topbar">
+  <strong>AI Resume Builder</strong>
+  <nav class="nav">
+    <a href="#/" id="nav-home">Home</a>
+    <a href="#/builder" id="nav-builder">Builder</a>
+    <a href="#/preview" id="nav-preview">Preview</a>
+    <a href="#/proof" id="nav-proof">Proof</a>
+  </nav>
+</header>
+
+<!-- ================= HOME ================= -->
+<section id="home" class="container">
+  <div class="card">
+    <h1>Build a Resume That Gets Read.</h1>
+    <p style="max-width:600px; color:#555">
+      A clean, structured resume builder designed for clarity,
+      impact, and modern hiring workflows.
+    </p>
+    <br>
+    <button onclick="go('/builder')">Start Building</button>
+  </div>
+</section>
+
+<!-- ================= BUILDER ================= -->
+<section id="builder" class="container" style="display:none">
+  <div class="grid grid-2">
+
+    <!-- LEFT: FORM -->
+    <div class="card">
+      <h2>Resume Details</h2>
+
+      <div class="section">
+        <label>Full Name</label>
+        <input placeholder="John Doe">
+      </div>
+
+      <div class="section">
+        <label>Email</label>
+        <input placeholder="john@email.com">
+      </div>
+
+      <div class="section">
+        <label>Phone</label>
+        <input placeholder="+91 XXXXXXXX">
+      </div>
+
+      <div class="section">
+        <label>Location</label>
+        <input placeholder="Bengaluru, India">
+      </div>
+
+      <div class="section">
+        <label>Professional Summary</label>
+        <textarea rows="4"></textarea>
+      </div>
+
+      <div class="section">
+        <label>Education</label>
+        <textarea rows="3" placeholder="Add education entries"></textarea>
+      </div>
+
+      <div class="section">
+        <label>Experience</label>
+        <textarea rows="3" placeholder="Add experience entries"></textarea>
+      </div>
+
+      <div class="section">
+        <label>Projects</label>
+        <textarea rows="3" placeholder="Add project entries"></textarea>
+      </div>
+
+      <div class="section">
+        <label>Skills (comma separated)</label>
+        <input placeholder="Java, React, SQL">
+      </div>
+
+      <div class="section">
+        <label>Links (GitHub, LinkedIn)</label>
+        <input placeholder="https://github.com/username">
+      </div>
+
+      <button type="button">Load Sample Data</button>
+    </div>
+
+    <!-- RIGHT: LIVE PREVIEW -->
+    <div class="resume">
+      <h2>Full Name</h2>
+      <p>Email · Phone · Location</p>
+
+      <hr>
+
+      <h3>Summary</h3>
+      <p>Professional summary will appear here.</p>
+
+      <h3>Experience</h3>
+      <p>Experience entries will appear here.</p>
+
+      <h3>Education</h3>
+      <p>Education entries will appear here.</p>
+
+      <h3>Projects</h3>
+      <p>Projects will appear here.</p>
+
+      <h3>Skills</h3>
+      <p>Skills will appear here.</p>
+    </div>
+
+  </div>
+</section>
+
+<!-- ================= PREVIEW ================= -->
+<section id="preview" class="container" style="display:none">
+  <div class="resume">
+    <h2>Full Name</h2>
+    <p>Email · Phone · Location</p>
+
+    <hr>
+
+    <h3>Summary</h3>
+    <p>Clean, distraction-free resume preview.</p>
+
+    <h3>Experience</h3>
+    <p>Experience content</p>
+
+    <h3>Education</h3>
+    <p>Education content</p>
+
+    <h3>Projects</h3>
+    <p>Projects content</p>
+
+    <h3>Skills</h3>
+    <p>Skills content</p>
+  </div>
+</section>
+
+<!-- ================= PROOF ================= -->
+<section id="proof" class="container" style="display:none">
+  <div class="card">
+    <h2>Proof & Artifacts</h2>
+    <p style="color:#555">
+      This section will contain submission links and build proof.
+    </p>
+  </div>
+</section>
+
+<script>
+/* ================= ROUTER ================= */
+function go(path) {
+  location.hash = path
+}
+
+function route() {
+  const path = location.hash || "#/"
+  document.querySelectorAll("section").forEach(s => s.style.display = "none")
+  document.querySelectorAll(".nav a").forEach(a => a.classList.remove("active"))
+
+  if (path === "#/") {
+    home.style.display = "block"
+    navHome.classList.add("active")
+  }
+  if (path === "#/builder") {
+    builder.style.display = "block"
+    navBuilder.classList.add("active")
+  }
+  if (path === "#/preview") {
+    preview.style.display = "block"
+    navPreview.classList.add("active")
+  }
+  if (path === "#/proof") {
+    proof.style.display = "block"
+    navProof.classList.add("active")
+  }
+}
+
+window.addEventListener("hashchange", route)
+route()
+
+/* ================= REFS ================= */
+const home = document.getElementById("home")
+const builder = document.getElementById("builder")
+const preview = document.getElementById("preview")
+const proof = document.getElementById("proof")
+
+const navHome = document.getElementById("nav-home")
+const navBuilder = document.getElementById("nav-builder")
+const navPreview = document.getElementById("nav-preview")
+const navProof = document.getElementById("nav-proof")
+</script>
+
+</body>
+</html>

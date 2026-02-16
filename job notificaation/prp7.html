@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Placement Readiness Platform</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+tailwind.config = {
+  theme: { extend: { colors: { primary: "hsl(245,58%,51%)" }}}
+}
+</script>
+</head>
+
+<body class="bg-gray-50 text-gray-900 p-6">
+
+<div class="max-w-6xl mx-auto space-y-6">
+
+<!-- ================= HOME / ANALYZE ================= -->
+<section class="bg-white border rounded-lg p-6">
+<h1 class="text-2xl font-semibold mb-4">Job Description Analyzer</h1>
+
+<div class="grid gap-4">
+<input id="company" class="border p-2 rounded" placeholder="Company (optional)" />
+<input id="role" class="border p-2 rounded" placeholder="Role (optional)" />
+
+<textarea id="jd" rows="6" class="border p-2 rounded"
+  placeholder="Paste full Job Description (required)"></textarea>
+
+<p id="jdWarning" class="text-sm text-amber-600 hidden">
+This JD is too short to analyze deeply. Paste full JD for better output.
+</p>
+
+<button onclick="analyzeJD()" class="bg-primary text-white py-2 rounded">
+Analyze
+</button>
+</div>
+</section>
+
+<!-- ================= RESULTS ================= -->
+<section id="results" class="hidden bg-white border rounded-lg p-6 space-y-6">
+
+<h2 class="text-xl font-semibold">Results</h2>
+
+<div class="text-lg">
+Readiness Score:
+<span id="score" class="text-primary font-bold"></span>/100
+</div>
+
+<!-- Skills -->
+<div>
+<h3 class="font-semibold mb-2">Key Skills Extracted</h3>
+<div id="skills" class="flex flex-wrap gap-2"></div>
+</div>
+
+<!-- Action Next -->
+<div class="border-t pt-4">
+<h3 class="font-semibold mb-1">Action Next</h3>
+<p id="actionNext" class="text-sm text-gray-600"></p>
+</div>
+
+</section>
+
+<!-- ================= HISTORY ================= -->
+<section class="bg-white border rounded-lg p-6">
+<h2 class="text-xl font-semibold mb-3">History</h2>
+<p id="historyWarning" class="text-sm text-amber-600 hidden mb-2">
+One saved entry couldn't be loaded. Create a new analysis.
+</p>
+<ul id="history" class="space-y-2 text-sm"></ul>
+</section>
+
+</div>
+
+<script>
+/* =====================================================
+   STRICT DATA MODEL
+===================================================== */
+
+function createEmptyExtractedSkills() {
+  return {
+    coreCS: [],
+    languages: [],
+    web: [],
+    data: [],
+    cloud: [],
+    testing: [],
+    other: []
+  }
+}
+
+function createAnalysisEntry() {
+  return {
+    id: crypto.randomUUID(),
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+    company: "",
+    role: "",
+    jdText: "",
+    extractedSkills: createEmptyExtractedSkills(),
+    roundMapping: [],
+    checklist: [],
+    plan7Days: [],
+    questions: [],
+    baseScore: 0,
+    skillConfidenceMap: {},
+    finalScore: 0
+  }
+}
+
+/* =====================================================
+   SKILL EXTRACTION
+===================================================== */
+
+const SKILLS = {
+  coreCS: ["dsa","oop","dbms","os","networks"],
+  languages: ["java","python","javascript","typescript","c++","c#","go"],
+  web: ["react","next","node","express","rest","graphql"],
+  data: ["sql","mongodb","postgresql","mysql","redis"],
+  cloud: ["aws","azure","gcp","docker","kubernetes","linux"],
+  testing: ["selenium","cypress","playwright","junit","pytest"]
+}
+
+function extractSkills(jdText) {
+  const text = jdText.toLowerCase()
+  const skills = createEmptyExtractedSkills()
+
+  Object.entries(SKILLS).forEach(([cat, words]) => {
+    skills[cat] = words.filter(w => text.includes(w))
+  })
+
+  const totalFound = Object.values(skills).flat().length
+
+  if (totalFound === 0) {
+    skills.other = [
+      "Communication",
+      "Problem solving",
+      "Basic coding",
+      "Projects"
+    ]
+  }
+
+  return skills
+}
+
+/* =====================================================
+   SCORE LOGIC (STABLE)
+===================================================== */
+
+function computeBaseScore(entry) {
+  let score = 35
+  const categoryCount = Object.values(entry.extractedSkills)
+    .filter(arr => arr.length > 0).length
+
+  score += Math.min(categoryCount * 5, 30)
+  if (entry.company) score += 10
+  if (entry.role) score += 10
+  if (entry.jdText.length > 800) score += 10
+
+  return Math.min(score, 100)
+}
+
+function computeFinalScore(entry) {
+  let score = entry.baseScore
+  Object.values(entry.skillConfidenceMap).forEach(v => {
+    score += v === "know" ? 2 : -2
+  })
+  return Math.max(0, Math.min(100, score))
+}
+
+/* =====================================================
+   ANALYZE FLOW (VALIDATED)
+===================================================== */
+
+let activeEntry = null
+
+function analyzeJD() {
+  const jdText = jdEl.value.trim()
+  if (!jdText) {
+    alert("Job Description is required.")
+    return
+  }
+
+  jdWarning.classList.toggle("hidden", jdText.length >= 200)
+
+  const entry = createAnalysisEntry()
+  entry.company = companyEl.value.trim()
+  entry.role = roleEl.value.trim()
+  entry.jdText = jdText
+
+  entry.extractedSkills = extractSkills(jdText)
+
+  Object.values(entry.extractedSkills).flat()
+    .forEach(s => entry.skillConfidenceMap[s] = "practice")
+
+  entry.baseScore = computeBaseScore(entry)
+  entry.finalScore = entry.baseScore
+  entry.updatedAt = new Date().toISOString()
+
+  activeEntry = entry
+  saveEntry(entry)
+  render(entry)
+}
+
+/* =====================================================
+   INTERACTION
+===================================================== */
+
+function toggleSkill(skill) {
+  activeEntry.skillConfidenceMap[skill] =
+    activeEntry.skillConfidenceMap[skill] === "know" ? "practice" : "know"
+
+  activeEntry.finalScore = computeFinalScore(activeEntry)
+  activeEntry.updatedAt = new Date().toISOString()
+
+  saveEntry(activeEntry)
+  render(activeEntry)
+}
+
+/* =====================================================
+   RENDER
+===================================================== */
+
+function render(entry) {
+  results.classList.remove("hidden")
+  score.textContent = entry.finalScore
+
+  skills.innerHTML = ""
+  Object.values(entry.extractedSkills).flat().forEach(skill => {
+    const state = entry.skillConfidenceMap[skill]
+    skills.innerHTML += `
+      <button onclick="toggleSkill('${skill}')"
+        class="px-3 py-1 rounded border text-sm
+        ${state === "know" ? "bg-green-100" : "bg-gray-100"}">
+        ${skill} · ${state === "know" ? "I know" : "Need practice"}
+      </button>
+    `
+  })
+
+  const weak = Object.entries(entry.skillConfidenceMap)
+    .filter(([_,v]) => v === "practice")
+    .slice(0,3).map(x=>x[0])
+
+  actionNext.textContent = weak.length
+    ? `Focus next on: ${weak.join(", ")}. Start Day 1 plan now.`
+    : "You are in good shape. Start mock interviews."
+}
+
+/* =====================================================
+   HISTORY (ROBUST)
+===================================================== */
+
+function saveEntry(entry) {
+  const history = JSON.parse(localStorage.getItem("history") || "[]")
+  const index = history.findIndex(e => e.id === entry.id)
+  index >= 0 ? history[index] = entry : history.unshift(entry)
+  localStorage.setItem("history", JSON.stringify(history))
+  loadHistory()
+}
+
+function loadHistory() {
+  historyEl.innerHTML = ""
+  historyWarning.classList.add("hidden")
+
+  const raw = JSON.parse(localStorage.getItem("history") || "[]")
+  raw.forEach(e => {
+    try {
+      if (!e.id || !e.jdText) throw "Invalid"
+      historyEl.innerHTML += `
+        <li class="border p-2 rounded cursor-pointer"
+            onclick='activeEntry=${JSON.stringify(e)};render(activeEntry)'>
+          ${new Date(e.createdAt).toLocaleString()} —
+          ${e.company || "N/A"} —
+          ${e.finalScore}
+        </li>
+      `
+    } catch {
+      historyWarning.classList.remove("hidden")
+    }
+  })
+}
+
+/* =====================================================
+   INIT
+===================================================== */
+const companyEl = company
+const roleEl = role
+const jdEl = jd
+const jdWarning = document.getElementById("jdWarning")
+const results = document.getElementById("results")
+const score = document.getElementById("score")
+const skills = document.getElementById("skills")
+const actionNext = document.getElementById("actionNext")
+const historyEl = document.getElementById("history")
+const historyWarning = document.getElementById("historyWarning")
+
+loadHistory()
+</script>
+
+</body>
+</html>

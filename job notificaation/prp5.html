@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Placement Readiness Platform</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+tailwind.config = {
+  theme: { extend: { colors: { primary: "hsl(245,58%,51%)" }}}
+}
+</script>
+</head>
+
+<body class="bg-gray-50 text-gray-900 p-6">
+
+<div class="max-w-6xl mx-auto space-y-6">
+
+<!-- ================= ANALYZE ================= -->
+<section class="bg-white border rounded-lg p-6">
+<h1 class="text-2xl font-semibold mb-4">Job Description Analyzer</h1>
+
+<div class="grid gap-4">
+<input id="company" class="border p-2 rounded" placeholder="Company">
+<input id="role" class="border p-2 rounded" placeholder="Role">
+<textarea id="jd" rows="6" class="border p-2 rounded" placeholder="Paste JD"></textarea>
+
+<button onclick="analyzeJD()" class="bg-primary text-white py-2 rounded">
+Analyze
+</button>
+</div>
+</section>
+
+<!-- ================= RESULTS ================= -->
+<section id="results" class="hidden bg-white border rounded-lg p-6 space-y-6">
+
+<h2 class="text-xl font-semibold">Results</h2>
+
+<div class="text-lg">
+Readiness Score:
+<span id="score" class="text-primary font-bold"></span>/100
+</div>
+
+<!-- Skills -->
+<div>
+<h3 class="font-semibold mb-2">Key Skills Extracted</h3>
+<div id="skills" class="flex flex-wrap gap-2"></div>
+</div>
+
+<!-- Export -->
+<div class="flex gap-3 flex-wrap">
+<button onclick="copyText('plan')" class="border px-3 py-1 rounded">Copy 7-day plan</button>
+<button onclick="copyText('checklist')" class="border px-3 py-1 rounded">Copy checklist</button>
+<button onclick="copyText('questions')" class="border px-3 py-1 rounded">Copy questions</button>
+<button onclick="downloadTXT()" class="bg-primary text-white px-3 py-1 rounded">Download TXT</button>
+</div>
+
+<!-- Checklist -->
+<div>
+<h3 class="font-semibold">Round Checklist</h3>
+<div id="checklist"></div>
+</div>
+
+<!-- Plan -->
+<div>
+<h3 class="font-semibold">7-Day Plan</h3>
+<div id="plan"></div>
+</div>
+
+<!-- Questions -->
+<div>
+<h3 class="font-semibold">Interview Questions</h3>
+<ul id="questions" class="list-disc ml-6"></ul>
+</div>
+
+<!-- Action Next -->
+<div class="border-t pt-4">
+<h3 class="font-semibold mb-1">Action Next</h3>
+<p id="actionNext" class="text-sm text-gray-600"></p>
+</div>
+
+</section>
+
+<!-- ================= HISTORY ================= -->
+<section class="bg-white border rounded-lg p-6">
+<h2 class="text-xl font-semibold mb-3">History</h2>
+<ul id="history" class="space-y-2 text-sm"></ul>
+</section>
+
+</div>
+
+<script>
+/* ================= DATA ================= */
+const SKILL_MAP = {
+ "Core CS":["dsa","oop","dbms","os","networks"],
+ "Languages":["java","python","javascript"],
+ "Web":["react","node","rest"],
+ "Data":["sql","mongodb"],
+ "Cloud":["aws","docker"]
+}
+
+let activeEntry = null
+
+/* ================= LOGIC ================= */
+function extractSkills(jd){
+ const t=jd.toLowerCase(),out={}
+ for(const c in SKILL_MAP){
+  const f=SKILL_MAP[c].filter(k=>t.includes(k))
+  if(f.length) out[c]=f
+ }
+ return Object.keys(out).length?out:{General:["General fresher stack"]}
+}
+
+function baseScore(skills,company,role,jd){
+ let s=35
+ s+=Math.min(Object.keys(skills).length*5,30)
+ if(company)s+=10
+ if(role)s+=10
+ if(jd.length>800)s+=10
+ return Math.min(s,100)
+}
+
+/* ================= ANALYZE ================= */
+function analyzeJD(){
+ const company=companyEl.value, role=roleEl.value, jd=jdEl.value
+ const skills=extractSkills(jd)
+
+ const skillConfidence={}
+ Object.values(skills).flat().forEach(s=>skillConfidence[s]="practice")
+
+ activeEntry={
+  id:crypto.randomUUID(),
+  createdAt:new Date().toLocaleString(),
+  company,role,jd,
+  skills,skillConfidence,
+  checklist:buildChecklist(skills),
+  plan:buildPlan(skills),
+  questions:buildQuestions(skills),
+  baseScore:baseScore(skills,company,role,jd),
+  readinessScore:0
+ }
+
+ updateScore()
+ saveEntry()
+ render()
+}
+
+/* ================= INTERACTIVE ================= */
+function toggleSkill(skill){
+ activeEntry.skillConfidence[skill] =
+ activeEntry.skillConfidence[skill]==="know"?"practice":"know"
+ updateScore()
+ saveEntry()
+ render()
+}
+
+function updateScore(){
+ let s=activeEntry.baseScore
+ Object.values(activeEntry.skillConfidence).forEach(v=>{
+  s+=v==="know"?2:-2
+ })
+ activeEntry.readinessScore=Math.max(0,Math.min(100,s))
+}
+
+/* ================= RENDER ================= */
+function render(){
+ results.classList.remove("hidden")
+ score.textContent=activeEntry.readinessScore
+
+ skills.innerHTML=""
+ Object.entries(activeEntry.skills).forEach(([c,arr])=>{
+  arr.forEach(skill=>{
+   const state=activeEntry.skillConfidence[skill]
+   skills.innerHTML+=`
+   <button onclick="toggleSkill('${skill}')"
+    class="px-3 py-1 rounded border text-sm
+    ${state==="know"?"bg-green-100":"bg-gray-100"}">
+    ${skill} · ${state==="know"?"I know":"Need practice"}
+   </button>`
+  })
+ })
+
+ checklist.innerHTML=Object.entries(activeEntry.checklist)
+ .map(([r,i])=>`<div><b>${r}</b><ul>${i.map(x=>`<li>${x}</li>`).join("")}</ul></div>`).join("")
+
+ plan.innerHTML=Object.entries(activeEntry.plan)
+ .map(([d,i])=>`<div><b>${d}</b>: ${i.join(", ")}</div>`).join("")
+
+ questions.innerHTML=activeEntry.questions.map(q=>`<li>${q}</li>`).join("")
+
+ const weak=Object.entries(activeEntry.skillConfidence)
+ .filter(([_,v])=>v==="practice").slice(0,3).map(x=>x[0])
+ actionNext.textContent=
+ weak.length?`Focus next on: ${weak.join(", ")}. Start Day 1 plan now.`:
+ "You are in good shape. Start mock interviews."
+}
+
+/* ================= EXPORT ================= */
+function copyText(type){
+ let text=""
+ if(type==="plan") text=JSON.stringify(activeEntry.plan,null,2)
+ if(type==="checklist") text=JSON.stringify(activeEntry.checklist,null,2)
+ if(type==="questions") text=activeEntry.questions.join("\n")
+ navigator.clipboard.writeText(text)
+ alert("Copied")
+}
+
+function downloadTXT(){
+ const content=
+`Company: ${activeEntry.company}
+Role: ${activeEntry.role}
+Score: ${activeEntry.readinessScore}
+
+Skills:
+${JSON.stringify(activeEntry.skillConfidence,null,2)}
+
+Plan:
+${JSON.stringify(activeEntry.plan,null,2)}
+
+Checklist:
+${JSON.stringify(activeEntry.checklist,null,2)}
+
+Questions:
+${activeEntry.questions.join("\n")}
+`
+ const blob=new Blob([content],{type:"text/plain"})
+ const a=document.createElement("a")
+ a.href=URL.createObjectURL(blob)
+ a.download="placement_readiness.txt"
+ a.click()
+}
+
+/* ================= HISTORY ================= */
+function saveEntry(){
+ const h=JSON.parse(localStorage.getItem("history")||"[]")
+ const i=h.findIndex(x=>x.id===activeEntry.id)
+ i>-1?h[i]=activeEntry:h.unshift(activeEntry)
+ localStorage.setItem("history",JSON.stringify(h))
+ loadHistory()
+}
+
+function loadHistory(){
+ const h=JSON.parse(localStorage.getItem("history")||"[]")
+ history.innerHTML=h.map(e=>
+ `<li class="border p-2 rounded cursor-pointer"
+  onclick="loadEntry('${e.id}')">
+ ${e.createdAt} — ${e.company||"N/A"} — ${e.readinessScore}
+ </li>`).join("")
+}
+
+function loadEntry(id){
+ const h=JSON.parse(localStorage.getItem("history")||"[]")
+ activeEntry=h.find(x=>x.id===id)
+ render()
+}
+
+/* ================= BUILDERS ================= */
+function buildChecklist(){return{
+ "Round 1":["Aptitude","OS","DBMS"],
+ "Round 2":["DSA","Coding"],
+ "Round 3":["Projects","Tech stack"],
+ "Round 4":["HR","Behavioral"]
+}}
+function buildPlan(){return{
+ "Day 1–2":["Basics"],
+ "Day 3–4":["DSA"],
+ "Day 5":["Projects"],
+ "Day 6":["Mock"],
+ "Day 7":["Revision"]
+}}
+function buildQuestions(){return[
+ "Explain indexing in SQL",
+ "Explain React state",
+ "Optimize search",
+ "Explain OOP",
+ "Explain REST",
+ "Explain Docker",
+ "Explain DBMS",
+ "Explain OS",
+ "Explain arrays",
+ "Explain recursion"
+]}
+
+/* ================= INIT ================= */
+const companyEl=company,roleEl=role,jdEl=jd
+const results=document.getElementById("results")
+const score=document.getElementById("score")
+const skills=document.getElementById("skills")
+const checklist=document.getElementById("checklist")
+const plan=document.getElementById("plan")
+const questions=document.getElementById("questions")
+const history=document.getElementById("history")
+const actionNext=document.getElementById("actionNext")
+
+loadHistory()
+</script>
+
+</body>
+</html>

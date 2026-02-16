@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Job Notification Tracker – Test Checklist</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=Playfair+Display:wght@500;600&display=swap" rel="stylesheet">
+
+<style>
+:root{
+  --bg:#F7F6F3;
+  --text:#111;
+  --accent:#8B0000;
+  --border:rgba(0,0,0,.08);
+  --muted:rgba(17,17,17,.65);
+  --serif:"Playfair Display",serif;
+  --sans:"Inter",system-ui,sans-serif;
+}
+body{
+  margin:0;
+  background:var(--bg);
+  font-family:var(--sans);
+  color:var(--text);
+}
+header{
+  padding:16px;
+  border-bottom:1px solid var(--border);
+  display:flex;
+  justify-content:space-between;
+}
+nav a{
+  margin-left:24px;
+  text-decoration:none;
+  color:var(--text);
+  font-size:14px;
+}
+nav a.locked{color:#999;pointer-events:none;}
+main{
+  max-width:900px;
+  margin:auto;
+  padding:64px 16px;
+}
+h1{
+  font-family:var(--serif);
+  font-size:40px;
+  margin-bottom:16px;
+}
+.sub{color:var(--muted);margin-bottom:40px;}
+.card{
+  border:1px solid var(--border);
+  border-radius:6px;
+  padding:24px;
+}
+.item{
+  display:flex;
+  align-items:flex-start;
+  gap:12px;
+  margin-bottom:16px;
+}
+.item small{
+  color:var(--muted);
+  display:block;
+}
+.summary{
+  margin-bottom:24px;
+  font-weight:500;
+}
+.warning{
+  color:#9c6b19;
+  font-size:14px;
+}
+button{
+  margin-top:24px;
+  padding:8px 14px;
+  border-radius:6px;
+  border:1px solid var(--accent);
+  background:transparent;
+  color:var(--accent);
+  cursor:pointer;
+}
+.lock{
+  text-align:center;
+  margin-top:80px;
+  color:var(--muted);
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <strong>Job Notification Tracker</strong>
+  <nav>
+    <a href="#/jt/07-test">Test</a>
+    <a href="#/jt/08-ship" id="shipLink" class="locked">Ship</a>
+  </nav>
+</header>
+
+<main id="app"></main>
+
+<script>
+/* ================= STORAGE ================= */
+const KEY="jobTrackerTestChecklist";
+
+const TESTS=[
+ "Preferences persist after refresh",
+ "Match score calculates correctly",
+ "\"Show only matches\" toggle works",
+ "Save job persists after refresh",
+ "Apply opens in new tab",
+ "Status update persists after refresh",
+ "Status filter works correctly",
+ "Digest generates top 10 by score",
+ "Digest persists for the day",
+ "No console errors on main pages"
+];
+
+let state=JSON.parse(localStorage.getItem(KEY)||"{}");
+
+/* ================= ROUTER ================= */
+function route(){
+  const r=location.hash||"#/jt/07-test";
+  if(r==="#/jt/08-ship") renderShip();
+  else renderTest();
+}
+window.onhashchange=route;
+
+/* ================= TEST PAGE ================= */
+function renderTest(){
+  const passed=TESTS.filter((_,i)=>state[i]).length;
+
+  app.innerHTML=`
+    <h1>Test Checklist</h1>
+    <div class="summary">
+      Tests Passed: ${passed} / 10
+      ${passed<10?`<div class="warning">Resolve all issues before shipping.</div>`:""}
+    </div>
+
+    <div class="card">
+      ${TESTS.map((t,i)=>`
+        <div class="item">
+          <input type="checkbox" ${state[i]?"checked":""}
+            onchange="toggleTest(${i},this.checked)">
+          <div>
+            ${t}
+            <small>How to test: Perform the action and refresh the page.</small>
+          </div>
+        </div>
+      `).join("")}
+    </div>
+
+    <button onclick="resetTests()">Reset Test Status</button>
+  `;
+
+  updateShipLock();
+}
+
+/* ================= SHIP PAGE ================= */
+function renderShip(){
+  const passed=TESTS.every((_,i)=>state[i]);
+
+  if(!passed){
+    app.innerHTML=`
+      <div class="lock">
+        <h1>Shipping Locked</h1>
+        <p>Complete all tests before shipping.</p>
+      </div>
+    `;
+    return;
+  }
+
+  app.innerHTML=`
+    <h1>Ready to Ship 🚀</h1>
+    <p class="sub">All tests passed. You may proceed with deployment.</p>
+  `;
+}
+
+/* ================= LOGIC ================= */
+function toggleTest(i,val){
+  state[i]=val;
+  localStorage.setItem(KEY,JSON.stringify(state));
+  renderTest();
+}
+
+function resetTests(){
+  localStorage.removeItem(KEY);
+  state={};
+  renderTest();
+}
+
+function updateShipLock(){
+  const unlocked=TESTS.every((_,i)=>state[i]);
+  shipLink.classList.toggle("locked",!unlocked);
+}
+
+route();
+</script>
+
+</body>
+</html>

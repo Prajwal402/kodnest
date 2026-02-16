@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Placement Readiness Platform</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <!-- Tailwind CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Tailwind Theme -->
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            primary: "hsl(245, 58%, 51%)",
+          }
+        }
+      }
+    }
+  </script>
+
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+
+<body class="bg-gray-50 text-gray-900">
+
+<!-- ===================== LANDING PAGE ===================== -->
+<section class="min-h-screen flex flex-col">
+
+  <!-- Hero -->
+  <div class="flex-1 flex flex-col items-center justify-center text-center px-6">
+    <h1 class="text-4xl font-bold mb-4">Ace Your Placement</h1>
+    <p class="text-gray-600 mb-6">
+      Practice, assess, and prepare for your dream job
+    </p>
+    <a
+      href="#dashboard"
+      class="bg-primary text-white px-6 py-3 rounded-lg hover:opacity-90"
+    >
+      Get Started
+    </a>
+  </div>
+
+  <!-- Features -->
+  <div class="max-w-6xl mx-auto grid grid-cols-1 md:grid-cols-3 gap-6 px-6 pb-16">
+    <div class="bg-white p-6 rounded-lg border text-center">
+      <i data-lucide="code" class="mx-auto mb-3 text-primary"></i>
+      <h3 class="font-semibold">Practice Problems</h3>
+      <p class="text-sm text-gray-600">Sharpen your coding skills</p>
+    </div>
+
+    <div class="bg-white p-6 rounded-lg border text-center">
+      <i data-lucide="video" class="mx-auto mb-3 text-primary"></i>
+      <h3 class="font-semibold">Mock Interviews</h3>
+      <p class="text-sm text-gray-600">Simulate real interviews</p>
+    </div>
+
+    <div class="bg-white p-6 rounded-lg border text-center">
+      <i data-lucide="bar-chart-3" class="mx-auto mb-3 text-primary"></i>
+      <h3 class="font-semibold">Track Progress</h3>
+      <p class="text-sm text-gray-600">Measure your readiness</p>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <footer class="text-center py-4 text-sm text-gray-500 border-t">
+    © 2026 Placement Readiness Platform
+  </footer>
+</section>
+
+<!-- ===================== DASHBOARD ===================== -->
+<section id="dashboard" class="min-h-screen flex">
+
+  <!-- Sidebar -->
+  <aside class="w-64 bg-white border-r p-4">
+    <h2 class="font-bold text-primary mb-6">Placement Prep</h2>
+    <nav class="space-y-2 text-sm">
+      <a class="flex items-center gap-3 px-3 py-2 rounded-lg bg-primary text-white">
+        <i data-lucide="layout-dashboard"></i> Dashboard
+      </a>
+      <a class="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-gray-100">
+        <i data-lucide="code"></i> Practice
+      </a>
+      <a class="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-gray-100">
+        <i data-lucide="clipboard-list"></i> Assessments
+      </a>
+      <a class="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-gray-100">
+        <i data-lucide="book-open"></i> Resources
+      </a>
+      <a class="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-gray-100">
+        <i data-lucide="user"></i> Profile
+      </a>
+    </nav>
+  </aside>
+
+  <!-- Main Content -->
+  <div class="flex-1 flex flex-col">
+
+    <!-- Header -->
+    <header class="h-16 bg-white border-b flex items-center justify-between px-6">
+      <span class="font-semibold">Placement Prep</span>
+      <div class="w-8 h-8 rounded-full bg-gray-300"></div>
+    </header>
+
+    <!-- Content -->
+    <main class="flex-1 p-6">
+      <h1 class="text-2xl font-semibold mb-2">Dashboard</h1>
+      <p class="text-gray-600">
+        This is a placeholder dashboard page.
+      </p>
+    </main>
+
+  </div>
+</section>
+
+<script>
+  lucide.createIcons();
+</script>
+
+</body>
+</html>

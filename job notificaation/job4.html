@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Job Notification Tracker</title>
+
+  <!-- Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=Playfair+Display:wght@500;600&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --bg: #f7f6f3;
+      --text: #111111;
+      --accent: #8b0000;
+      --border: rgba(0,0,0,0.08);
+      --muted: rgba(17,17,17,0.65);
+
+      --serif: "Playfair Display", Georgia, serif;
+      --sans: "Inter", system-ui, sans-serif;
+
+      --s8: 8px;
+      --s16: 16px;
+      --s24: 24px;
+      --s40: 40px;
+      --s64: 64px;
+      --radius: 6px;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+    }
+
+    /* TOP NAV */
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: var(--s16);
+      border-bottom: 1px solid var(--border);
+    }
+
+    nav a {
+      margin-left: var(--s24);
+      text-decoration: none;
+      color: var(--text);
+      font-size: 14px;
+      padding-bottom: var(--s8);
+      border-bottom: 2px solid transparent;
+    }
+
+    nav a.active {
+      color: var(--accent);
+      border-bottom-color: var(--accent);
+    }
+
+    main {
+      max-width: 1200px;
+      margin: auto;
+      padding: var(--s64) var(--s16);
+    }
+
+    h1 {
+      font-family: var(--serif);
+      font-size: 40px;
+      margin: 0;
+    }
+
+    .subtext {
+      margin-top: var(--s16);
+      color: var(--muted);
+      max-width: 720px;
+      line-height: 1.7;
+    }
+
+    /* FILTER BAR */
+    .filters {
+      display: grid;
+      grid-template-columns: 2fr 1fr 1fr 1fr 1fr 1fr;
+      gap: 12px;
+      margin: var(--s40) 0;
+    }
+
+    input, select {
+      padding: 10px;
+      border-radius: var(--radius);
+      border: 1px solid rgba(0,0,0,0.2);
+      font-family: inherit;
+    }
+
+    /* JOB GRID */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+      gap: var(--s24);
+    }
+
+    .card {
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: var(--s24);
+      background: var(--bg);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .title {
+      font-weight: 500;
+    }
+
+    .meta {
+      font-size: 14px;
+      color: var(--muted);
+    }
+
+    .badge {
+      font-size: 12px;
+      border: 1px solid var(--border);
+      padding: 2px 8px;
+      border-radius: 12px;
+      width: max-content;
+    }
+
+    .actions {
+      display: flex;
+      gap: var(--s8);
+      margin-top: auto;
+    }
+
+    button {
+      padding: 8px 14px;
+      border-radius: var(--radius);
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    .primary {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+    }
+
+    .secondary {
+      background: transparent;
+      border: 1px solid var(--accent);
+      color: var(--accent);
+    }
+
+    /* MODAL */
+    .modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.4);
+      display: none;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .modal.open {
+      display: flex;
+    }
+
+    .modal-box {
+      background: var(--bg);
+      padding: var(--s40);
+      border-radius: var(--radius);
+      max-width: 600px;
+      width: 90%;
+    }
+
+    .empty {
+      margin-top: var(--s40);
+      color: var(--muted);
+    }
+  </style>
+</head>
+
+<body>
+
+<header>
+  <strong>Job Notification Tracker</strong>
+  <nav>
+    <a href="#/dashboard" data="/dashboard" class="active">Dashboard</a>
+    <a href="#/saved" data="/saved">Saved</a>
+    <a href="#/digest" data="/digest">Digest</a>
+    <a href="#/settings" data="/settings">Settings</a>
+    <a href="#/proof" data="/proof">Proof</a>
+  </nav>
+</header>
+
+<main id="app"></main>
+
+<!-- VIEW MODAL -->
+<div class="modal" id="modal">
+  <div class="modal-box">
+    <h2 id="mTitle"></h2>
+    <p class="subtext" id="mDesc"></p>
+    <p class="subtext"><strong>Skills:</strong> <span id="mSkills"></span></p>
+    <br />
+    <button class="secondary" onclick="closeModal()">Close</button>
+  </div>
+</div>
+
+<script>
+/* ======================================================
+   DATASET — 60 REALISTIC INDIAN TECH JOBS
+   ====================================================== */
+
+const companies = [
+  "Infosys","TCS","Wipro","Accenture","Capgemini","Cognizant",
+  "IBM","Oracle","SAP","Dell",
+  "Amazon","Flipkart","Swiggy","Razorpay","PhonePe","Paytm",
+  "Zoho","Freshworks","Juspay","CRED",
+  "TechNova","CloudKarma","ByteCraft","CodeOrbit","DataNest"
+];
+
+const roles = [
+  "SDE Intern",
+  "Graduate Engineer Trainee",
+  "Junior Backend Developer",
+  "Frontend Intern",
+  "QA Intern",
+  "Data Analyst Intern",
+  "Java Developer (0-1)",
+  "Python Developer (Fresher)",
+  "React Developer (1-3)"
+];
+
+const locations = ["Bengaluru","Hyderabad","Chennai","Pune","Noida","Remote"];
+const modes = ["Remote","Hybrid","Onsite"];
+const experiences = ["Fresher","0-1","1-3","3-5"];
+const sources = ["LinkedIn","Naukri","Indeed"];
+const salaries = [
+  "3–5 LPA",
+  "6–10 LPA",
+  "10–18 LPA",
+  "₹15k–₹40k/month Internship"
+];
+
+const baseDescription = `
+You will work closely with engineering and product teams to build and maintain scalable features.
+The role involves writing clean, maintainable code and participating in reviews.
+Candidates should be eager to learn, comfortable with core development tools, and open to feedback.
+This position offers strong mentorship and exposure to real-world production systems.
+`;
+
+const jobs = Array.from({ length: 60 }).map((_, i) => ({
+  id: i + 1,
+  title: roles[i % roles.length],
+  company: companies[i % companies.length],
+  location: locations[i % locations.length],
+  mode: modes[i % modes.length],
+  experience: experiences[i % experiences.length],
+  skills: ["JavaScript","Python","Java","SQL","Git","APIs"].slice(0, (i % 4) + 2),
+  source: sources[i % sources.length],
+  postedDaysAgo: i % 11,
+  salaryRange: salaries[i % salaries.length],
+  applyUrl: `https://careers.${companies[i % companies.length].toLowerCase().replace(/\s/g,"")}.com/jobs/${i+1}`,
+  description: baseDescription.trim()
+}));
+
+/* ======================================================
+   STATE
+   ====================================================== */
+let savedJobs = JSON.parse(localStorage.getItem("savedJobs") || "[]");
+
+/* ======================================================
+   RENDER FUNCTIONS
+   ====================================================== */
+function renderDashboard(list = jobs) {
+  app.innerHTML = `
+    <h1>Dashboard</h1>
+
+    <div class="filters">
+      <input placeholder="Search title or company" oninput="searchJobs(this.value)" />
+      <select onchange="filterSelect('location',this.value)">
+        <option value="">Location</option>
+        ${[...new Set(locations)].map(l=>`<option>${l}</option>`).join("")}
+      </select>
+      <select onchange="filterSelect('mode',this.value)">
+        <option value="">Mode</option>
+        ${modes.map(m=>`<option>${m}</option>`).join("")}
+      </select>
+      <select onchange="filterSelect('experience',this.value)">
+        <option value="">Experience</option>
+        ${experiences.map(e=>`<option>${e}</option>`).join("")}
+      </select>
+      <select onchange="filterSelect('source',this.value)">
+        <option value="">Source</option>
+        ${sources.map(s=>`<option>${s}</option>`).join("")}
+      </select>
+      <select onchange="sortJobs(this.value)">
+        <option value="latest">Latest</option>
+      </select>
+    </div>
+
+    <div class="grid">
+      ${list.map(job => `
+        <div class="card">
+          <div class="title">${job.title}</div>
+          <div class="meta">${job.company} • ${job.location} (${job.mode})</div>
+          <div class="meta">${job.experience} • ${job.salaryRange}</div>
+          <div class="badge">${job.source}</div>
+          <div class="meta">${job.postedDaysAgo} days ago</div>
+          <div class="actions">
+            <button class="secondary" onclick="viewJob(${job.id})">View</button>
+            <button class="secondary" onclick="saveJob(${job.id})">Save</button>
+            <button class="primary" onclick="applyJob('${job.applyUrl}')">Apply</button>
+          </div>
+        </div>
+      `).join("")}
+    </div>
+  `;
+}
+
+function renderSaved() {
+  const list = jobs.filter(j => savedJobs.includes(j.id));
+  app.innerHTML = `
+    <h1>Saved Jobs</h1>
+    ${
+      list.length === 0
+        ? `<p class="empty">You haven’t saved any jobs yet.</p>`
+        : `<div class="grid">
+            ${list.map(j=>`
+              <div class="card">
+                <div class="title">${j.title}</div>
+                <div class="meta">${j.company} • ${j.location}</div>
+              </div>
+            `).join("")}
+          </div>`
+    }
+  `;
+}
+
+/* ======================================================
+   ACTIONS
+   ====================================================== */
+function viewJob(id) {
+  const job = jobs.find(j => j.id === id);
+  mTitle.textContent = `${job.title} — ${job.company}`;
+  mDesc.textContent = job.description;
+  mSkills.textContent = job.skills.join(", ");
+  modal.classList.add("open");
+}
+
+function closeModal() {
+  modal.classList.remove("open");
+}
+
+function saveJob(id) {
+  if (!savedJobs.includes(id)) {
+    savedJobs.push(id);
+    localStorage.setItem("savedJobs", JSON.stringify(savedJobs));
+    alert("Job saved");
+  }
+}
+
+function applyJob(url) {
+  window.open(url, "_blank");
+}
+
+/* ======================================================
+   FILTERING (BASIC)
+   ====================================================== */
+let activeFilters = {};
+
+function searchJobs(q) {
+  activeFilters.q = q.toLowerCase();
+  applyFilters();
+}
+
+function filterSelect(key, val) {
+  activeFilters[key] = val;
+  applyFilters();
+}
+
+function sortJobs() {
+  applyFilters();
+}
+
+function applyFilters() {
+  let filtered = jobs.filter(j => {
+    if (activeFilters.q && !(j.title + j.company).toLowerCase().includes(activeFilters.q)) return false;
+    for (let k in activeFilters) {
+      if (k !== "q" && activeFilters[k] && j[k] !== activeFilters[k]) return false;
+    }
+    return true;
+  });
+  renderDashboard(filtered);
+}
+
+/* ======================================================
+   ROUTER
+   ====================================================== */
+function route() {
+  const r = location.hash.replace("#", "") || "/dashboard";
+  document.querySelectorAll("nav a").forEach(a =>
+    a.classList.toggle("active", a.getAttribute("data") === r)
+  );
+  if (r === "/saved") renderSaved();
+  else renderDashboard();
+}
+
+window.addEventListener("hashchange", route);
+route();
+</script>
+
+</body>
+</html>

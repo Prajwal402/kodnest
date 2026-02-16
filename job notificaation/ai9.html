@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>AI Resume Builder — Proof</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<style>
+:root{
+  --bg:#F7F6F3;
+  --text:#111;
+  --border:rgba(0,0,0,.12);
+  --accent:#8B0000;
+}
+*{box-sizing:border-box}
+body{
+  margin:0;
+  background:var(--bg);
+  color:var(--text);
+  font-family:system-ui,-apple-system,Segoe UI,Roboto;
+}
+.container{max-width:900px;margin:auto;padding:24px}
+.card{
+  background:#fff;
+  border:1px solid var(--border);
+  border-radius:6px;
+  padding:24px;
+  margin-bottom:24px;
+}
+h1,h2{margin:0 0 12px}
+label{font-size:13px;color:#444}
+input{
+  width:100%;
+  padding:10px;
+  border:1px solid var(--border);
+  border-radius:4px;
+}
+button{
+  background:var(--accent);
+  color:#fff;
+  border:none;
+  padding:10px 16px;
+  border-radius:4px;
+  cursor:pointer;
+}
+.status{
+  padding:4px 10px;
+  border-radius:999px;
+  font-size:12px;
+  border:1px solid var(--border);
+}
+.status.shipped{
+  border-color:#166534;
+  color:#166534;
+}
+.status.progress{
+  color:#92400e;
+  border-color:#92400e;
+}
+.error{font-size:12px;color:#b91c1c}
+.small{font-size:13px;color:#555}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<!-- ================= HEADER ================= -->
+<div class="card">
+  <h1>AI Resume Builder</h1>
+  <span id="statusBadge" class="status progress">In Progress</span>
+</div>
+
+<!-- ================= STEP OVERVIEW ================= -->
+<div class="card">
+  <h2>Step Completion Overview</h2>
+  <ul id="stepList"></ul>
+</div>
+
+<!-- ================= PROOF INPUTS ================= -->
+<div class="card">
+  <h2>Proof & Artifacts</h2>
+
+  <label>Lovable Project Link</label>
+  <input id="lovable">
+  <div id="lovableErr" class="error"></div>
+
+  <label style="margin-top:12px">GitHub Repository Link</label>
+  <input id="github">
+  <div id="githubErr" class="error"></div>
+
+  <label style="margin-top:12px">Deployed URL</label>
+  <input id="deploy">
+  <div id="deployErr" class="error"></div>
+
+  <button style="margin-top:16px" onclick="saveProof()">Save Proof</button>
+</div>
+
+<!-- ================= FINAL EXPORT ================= -->
+<div class="card">
+  <h2>Final Submission</h2>
+  <button onclick="copyFinal()">Copy Final Submission</button>
+</div>
+
+<!-- ================= COMPLETION ================= -->
+<div class="card" id="completeMsg" style="display:none">
+  <h2>Project 3 Shipped Successfully.</h2>
+  <p class="small">
+    You built a real product.<br>
+    Not a tutorial. Not a clone.<br>
+    This is your proof of work.
+  </p>
+</div>
+
+</div>
+
+<script>
+/* ================= CONSTANTS ================= */
+const STEPS = [
+ "Problem","Market","Architecture","HLD",
+ "LLD","Build","Test","Ship"
+]
+const STEP_KEY = "rb_step_status"
+const CHECKLIST_KEY = "rb_test_checklist"
+const PROOF_KEY = "rb_final_submission"
+
+/* ================= LOAD DATA ================= */
+const stepStatus = JSON.parse(localStorage.getItem(STEP_KEY)) || Array(8).fill(false)
+const checklist = JSON.parse(localStorage.getItem(CHECKLIST_KEY)) || Array(10).fill(false)
+const proof = JSON.parse(localStorage.getItem(PROOF_KEY)) || {
+ lovable:"", github:"", deploy:""
+}
+
+/* ================= RENDER STEPS ================= */
+stepList.innerHTML = STEPS.map((s,i)=>`
+ <li>${stepStatus[i] ? "✓" : "□"} ${s}</li>
+`).join("")
+
+/* ================= PREFILL ================= */
+lovable.value = proof.lovable || ""
+github.value = proof.github || ""
+deploy.value = proof.deploy || ""
+
+/* ================= VALIDATION ================= */
+function isValidURL(v){
+ try{ new URL(v); return true }catch{ return false }
+}
+
+function saveProof(){
+ let ok=true
+
+ lovableErr.textContent =
+   lovable.value && !isValidURL(lovable.value)
+   ? "Invalid URL" : ""
+
+ githubErr.textContent =
+   github.value && !isValidURL(github.value)
+   ? "Invalid URL" : ""
+
+ deployErr.textContent =
+   deploy.value && !isValidURL(deploy.value)
+   ? "Invalid URL" : ""
+
+ if(lovableErr.textContent||githubErr.textContent||deployErr.textContent){
+   ok=false
+ }
+
+ if(!ok) return
+
+ localStorage.setItem(PROOF_KEY, JSON.stringify({
+   lovable:lovable.value,
+   github:github.value,
+   deploy:deploy.value
+ }))
+
+ checkShipped()
+}
+
+/* ================= SHIPPED LOGIC ================= */
+function checkShipped(){
+ const allSteps = stepStatus.every(Boolean)
+ const allTests = checklist.every(Boolean)
+ const allLinks =
+   isValidURL(lovable.value) &&
+   isValidURL(github.value) &&
+   isValidURL(deploy.value)
+
+ if(allSteps && allTests && allLinks){
+   statusBadge.textContent="Shipped"
+   statusBadge.className="status shipped"
+   completeMsg.style.display="block"
+ }else{
+   statusBadge.textContent="In Progress"
+   statusBadge.className="status progress"
+   completeMsg.style.display="none"
+ }
+}
+
+/* ================= EXPORT ================= */
+function copyFinal(){
+ const txt = `
+------------------------------------------
+AI Resume Builder — Final Submission
+
+Lovable Project: ${lovable.value}
+GitHub Repository: ${github.value}
+Live Deployment: ${deploy.value}
+
+Core Capabilities:
+- Structured resume builder
+- Deterministic ATS scoring
+- Template switching
+- PDF export with clean formatting
+- Persistence + validation checklist
+------------------------------------------
+`.trim()
+
+ navigator.clipboard.writeText(txt)
+ alert("Final submission copied.")
+}
+
+/* ================= INIT ================= */
+checkShipped()
+</script>
+
+</body>
+</html>

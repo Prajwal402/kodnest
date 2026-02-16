@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Job Notification Tracker</title>
+
+  <!-- Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=Playfair+Display:wght@500;600&display=swap" rel="stylesheet">
+
+  <style>
+    /* ===============================
+       KODNEST PREMIUM DESIGN TOKENS
+       =============================== */
+    :root {
+      --bg: #f7f6f3;
+      --text: #111111;
+      --accent: #8b0000;
+
+      --serif: "Playfair Display", Georgia, serif;
+      --sans: "Inter", system-ui, sans-serif;
+
+      --s8: 8px;
+      --s16: 16px;
+      --s24: 24px;
+      --s40: 40px;
+      --s64: 64px;
+
+      --radius: 6px;
+      --max-text: 720px;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+    }
+
+    /* ===============================
+       TOP NAVIGATION
+       =============================== */
+    header {
+      border-bottom: 1px solid rgba(0,0,0,0.08);
+      padding: var(--s16);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    nav {
+      display: flex;
+      gap: var(--s24);
+    }
+
+    nav a {
+      text-decoration: none;
+      color: var(--text);
+      font-size: 14px;
+      padding-bottom: var(--s8);
+      border-bottom: 2px solid transparent;
+    }
+
+    nav a.active {
+      color: var(--accent);
+      border-bottom-color: var(--accent);
+    }
+
+    /* ===============================
+       PAGE LAYOUT
+       =============================== */
+    main {
+      padding: var(--s64) var(--s16);
+    }
+
+    h1 {
+      font-family: var(--serif);
+      font-size: 42px;
+      margin: 0;
+    }
+
+    .subtext {
+      margin-top: var(--s16);
+      color: rgba(17,17,17,0.65);
+      max-width: var(--max-text);
+      line-height: 1.7;
+    }
+
+    .cta {
+      margin-top: var(--s40);
+    }
+
+    button {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: var(--radius);
+      padding: 12px 20px;
+      font-size: 14px;
+      cursor: pointer;
+    }
+
+    .card {
+      border: 1px solid rgba(0,0,0,0.08);
+      border-radius: var(--radius);
+      padding: var(--s24);
+      max-width: var(--max-text);
+      background: var(--bg);
+    }
+
+    .field {
+      margin-bottom: var(--s24);
+    }
+
+    .field label {
+      display: block;
+      font-size: 14px;
+      margin-bottom: var(--s8);
+    }
+
+    input, select {
+      width: 100%;
+      padding: 10px;
+      border-radius: var(--radius);
+      border: 1px solid rgba(0,0,0,0.2);
+      font-family: inherit;
+    }
+  </style>
+</head>
+
+<body>
+
+<header>
+  <strong>Job Notification Tracker</strong>
+  <nav>
+    <a href="#/" data-route="/" class="active">Dashboard</a>
+    <a href="#/saved" data-route="/saved">Saved</a>
+    <a href="#/digest" data-route="/digest">Digest</a>
+    <a href="#/settings" data-route="/settings">Settings</a>
+    <a href="#/proof" data-route="/proof">Proof</a>
+  </nav>
+</header>
+
+<main id="app"></main>
+
+<script>
+  const app = document.getElementById("app");
+
+  const pages = {
+    "/": `
+      <h1>Stop Missing The Right Jobs.</h1>
+      <p class="subtext">
+        Precision-matched job discovery delivered daily at 9AM.
+      </p>
+      <div class="cta">
+        <button onclick="location.hash='/settings'">Start Tracking</button>
+      </div>
+    `,
+
+    "/dashboard": `
+      <h1>Dashboard</h1>
+      <p class="subtext">
+        No jobs yet. In the next step, you will load a realistic dataset.
+      </p>
+    `,
+
+    "/saved": `
+      <h1>Saved Jobs</h1>
+      <p class="subtext">
+        You haven’t saved any jobs yet. This section will be built next.
+      </p>
+    `,
+
+    "/digest": `
+      <h1>Daily Digest</h1>
+      <p class="subtext">
+        Your daily job digest will appear here in a future step.
+      </p>
+    `,
+
+    "/settings": `
+      <h1>Tracking Preferences</h1>
+      <div class="card">
+        <div class="field">
+          <label>Role Keywords</label>
+          <input placeholder="e.g. Backend Engineer, Data Analyst" />
+        </div>
+        <div class="field">
+          <label>Preferred Locations</label>
+          <input placeholder="e.g. Bengaluru, Remote" />
+        </div>
+        <div class="field">
+          <label>Mode</label>
+          <select>
+            <option>Remote</option>
+            <option>Hybrid</option>
+            <option>Onsite</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Experience Level</label>
+          <select>
+            <option>Entry</option>
+            <option>Mid</option>
+            <option>Senior</option>
+          </select>
+        </div>
+      </div>
+    `,
+
+    "/proof": `
+      <h1>Proof</h1>
+      <p class="subtext">
+        Artifacts and submission details will be collected here.
+      </p>
+    `
+  };
+
+  function render() {
+    const route = location.hash.replace("#", "") || "/";
+    app.innerHTML = pages[route] || pages["/"];
+
+    document.querySelectorAll("nav a").forEach(link => {
+      link.classList.toggle("active", link.dataset.route === route);
+    });
+  }
+
+  window.addEventListener("hashchange", render);
+  render();
+</script>

@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Job Notification Tracker</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=Playfair+Display:wght@500;600&display=swap" rel="stylesheet">
+
+<style>
+:root{
+  --bg:#F7F6F3;
+  --text:#111;
+  --accent:#8B0000;
+  --border:rgba(0,0,0,.08);
+  --muted:rgba(17,17,17,.65);
+  --serif:"Playfair Display",serif;
+  --sans:"Inter",system-ui,sans-serif;
+}
+body{
+  margin:0;
+  background:var(--bg);
+  font-family:var(--sans);
+  color:var(--text);
+}
+header{
+  padding:16px;
+  border-bottom:1px solid var(--border);
+}
+main{
+  max-width:1100px;
+  margin:auto;
+  padding:64px 16px;
+}
+h1{
+  font-family:var(--serif);
+  font-size:40px;
+  margin:0 0 32px;
+}
+.controls{
+  display:flex;
+  gap:16px;
+  margin-bottom:32px;
+}
+select{
+  padding:8px;
+  border-radius:6px;
+  border:1px solid rgba(0,0,0,.2);
+}
+.card{
+  border:1px solid var(--border);
+  padding:20px;
+  border-radius:6px;
+  margin-bottom:16px;
+}
+.meta{color:var(--muted);font-size:14px;}
+.badge{
+  font-size:12px;
+  padding:3px 10px;
+  border-radius:12px;
+  display:inline-block;
+}
+.neutral{background:#efefef;color:#555;}
+.blue{background:#e3edff;color:#2456b3;}
+.red{background:#fde4e4;color:#9c1c1c;}
+.green{background:#e3f1e6;color:#2e6b3f;}
+.actions{
+  margin-top:12px;
+  display:flex;
+  gap:8px;
+}
+button{
+  padding:6px 12px;
+  border-radius:6px;
+  border:1px solid var(--accent);
+  background:transparent;
+  color:var(--accent);
+  cursor:pointer;
+}
+.toast{
+  position:fixed;
+  bottom:24px;
+  right:24px;
+  background:#111;
+  color:#fff;
+  padding:10px 16px;
+  border-radius:6px;
+  opacity:0;
+  transition:.2s;
+}
+.toast.show{opacity:1;}
+hr{border:none;border-top:1px solid var(--border);margin:64px 0;}
+</style>
+</head>
+
+<body>
+
+<header>
+  <strong>Job Notification Tracker</strong>
+</header>
+
+<main>
+
+<h1>Dashboard</h1>
+
+<div class="controls">
+  <select id="statusFilter" onchange="render()">
+    <option value="All">All Statuses</option>
+    <option>Not Applied</option>
+    <option>Applied</option>
+    <option>Rejected</option>
+    <option>Selected</option>
+  </select>
+</div>
+
+<div id="jobs"></div>
+
+<hr>
+
+<h1>Digest</h1>
+<div id="digest" class="meta">No recent updates.</div>
+
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ===== SAMPLE JOBS ===== */
+const jobs=[
+ {id:1,title:"Junior Backend Developer",company:"Infosys"},
+ {id:2,title:"React Developer (1-3)",company:"Zoho"},
+ {id:3,title:"QA Intern",company:"Cognizant"}
+];
+
+/* ===== STORAGE ===== */
+const STATUS_KEY="jobTrackerStatus";
+const HISTORY_KEY="jobTrackerStatusHistory";
+
+let statusMap=JSON.parse(localStorage.getItem(STATUS_KEY)||"{}");
+let history=JSON.parse(localStorage.getItem(HISTORY_KEY)||"[]");
+
+/* ===== HELPERS ===== */
+function getStatus(id){
+  return statusMap[id]||"Not Applied";
+}
+function badgeClass(s){
+  return s==="Applied"?"blue":
+         s==="Rejected"?"red":
+         s==="Selected"?"green":"neutral";
+}
+function toast(msg){
+  const t=document.getElementById("toast");
+  t.textContent=msg;
+  t.classList.add("show");
+  setTimeout(()=>t.classList.remove("show"),2000);
+}
+
+/* ===== STATUS UPDATE ===== */
+function setStatus(id,status){
+  statusMap[id]=status;
+  localStorage.setItem(STATUS_KEY,JSON.stringify(statusMap));
+
+  const job=jobs.find(j=>j.id===id);
+  history.unshift({
+    jobId:id,
+    title:job.title,
+    company:job.company,
+    status,
+    changedAt:new Date().toLocaleString()
+  });
+  localStorage.setItem(HISTORY_KEY,JSON.stringify(history));
+
+  toast("Status updated: "+status);
+  render();
+}
+
+/* ===== RENDER ===== */
+function render(){
+  const filter=statusFilter.value;
+  const box=document.getElementById("jobs");
+  box.innerHTML="";
+
+  jobs.forEach(j=>{
+    const s=getStatus(j.id);
+    if(filter!=="All" && s!==filter) return;
+
+    box.innerHTML+=`
+      <div class="card">
+        <strong>${j.title}</strong><br>
+        <span class="meta">${j.company}</span><br><br>
+        <span class="badge ${badgeClass(s)}">${s}</span>
+
+        <div class="actions">
+          <button onclick="setStatus(${j.id},'Applied')">Applied</button>
+          <button onclick="setStatus(${j.id},'Rejected')">Rejected</button>
+          <button onclick="setStatus(${j.id},'Selected')">Selected</button>
+        </div>
+      </div>
+    `;
+  });
+
+  renderDigest();
+}
+
+/* ===== DIGEST ===== */
+function renderDigest(){
+  const d=document.getElementById("digest");
+  if(history.length===0){
+    d.textContent="No recent updates.";
+    return;
+  }
+  d.innerHTML=history.slice(0,5).map(h=>
+    `<div>${h.title} (${h.company}) → <strong>${h.status}</strong> · ${h.changedAt}</div>`
+  ).join("");
+}
+
+render();
+</script>
+
+</body>
+</html>

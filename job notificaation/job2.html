@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Job Notification Tracker</title>
+
+  <!-- Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=Playfair+Display:wght@500;600&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --bg: #f7f6f3;
+      --text: #111111;
+      --accent: #8b0000;
+
+      --serif: "Playfair Display", Georgia, serif;
+      --sans: "Inter", system-ui, sans-serif;
+
+      --s8: 8px;
+      --s16: 16px;
+      --s24: 24px;
+      --s40: 40px;
+      --s64: 64px;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+    }
+
+    /* ================= TOP NAV ================= */
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: var(--s16);
+      border-bottom: 1px solid rgba(0,0,0,0.08);
+    }
+
+    .brand {
+      font-weight: 600;
+    }
+
+    nav {
+      display: flex;
+      gap: var(--s24);
+    }
+
+    nav a {
+      text-decoration: none;
+      color: var(--text);
+      font-size: 14px;
+      padding-bottom: var(--s8);
+      border-bottom: 2px solid transparent;
+    }
+
+    nav a.active {
+      color: var(--accent);
+      border-bottom-color: var(--accent);
+    }
+
+    .hamburger {
+      display: none;
+      font-size: 20px;
+      cursor: pointer;
+    }
+
+    /* ================= PAGE ================= */
+    main {
+      padding: var(--s64) var(--s16);
+      max-width: 960px;
+    }
+
+    h1 {
+      font-family: var(--serif);
+      font-size: 40px;
+      margin: 0;
+    }
+
+    .subtext {
+      margin-top: var(--s16);
+      color: rgba(17,17,17,0.65);
+      max-width: 720px;
+    }
+
+    /* ================= MOBILE ================= */
+    @media (max-width: 768px) {
+      nav {
+        display: none;
+        flex-direction: column;
+        gap: var(--s16);
+        margin-top: var(--s16);
+      }
+
+      nav.open {
+        display: flex;
+      }
+
+      .hamburger {
+        display: block;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+<header>
+  <div class="brand">Job Notification Tracker</div>
+
+  <nav id="nav">
+    <a href="#/" data-route="/" class="active">Dashboard</a>
+    <a href="#/saved" data-route="/saved">Saved</a>
+    <a href="#/digest" data-route="/digest">Digest</a>
+    <a href="#/settings" data-route="/settings">Settings</a>
+    <a href="#/proof" data-route="/proof">Proof</a>
+  </nav>
+
+  <div class="hamburger" onclick="toggleMenu()">☰</div>
+</header>
+
+<main>
+  <h1 id="pageTitle">Dashboard</h1>
+  <p class="subtext">
+    This section will be built in the next step.
+  </p>
+</main>
+
+<script>
+  const routes = {
+    "/": "Dashboard",
+    "/dashboard": "Dashboard",
+    "/saved": "Saved",
+    "/digest": "Digest",
+    "/settings": "Settings",
+    "/proof": "Proof"
+  };
+
+  function renderRoute() {
+    const route = location.hash.replace("#", "") || "/";
+    document.getElementById("pageTitle").innerText = routes[route] || "Dashboard";
+
+    document.querySelectorAll("nav a").forEach(link => {
+      link.classList.toggle(
+        "active",
+        link.dataset.route === route || (route === "/" && link.dataset.route === "/")
+      );
+    });
+
+    document.getElementById("nav").classList.remove("open");
+  }
+
+  function toggleMenu() {
+    document.getElementById("nav").classList.toggle("open");
+  }
+
+  window.addEventListener("hashchange", renderRoute);
+  renderRoute();
+</script>
+
+</body>
+</html>

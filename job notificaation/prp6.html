@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Placement Readiness Platform</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+tailwind.config = {
+  theme: { extend: { colors: { primary: "hsl(245,58%,51%)" }}}
+}
+</script>
+</head>
+
+<body class="bg-gray-50 text-gray-900 p-6">
+
+<div class="max-w-6xl mx-auto space-y-6">
+
+<!-- ================= ANALYZE ================= -->
+<section class="bg-white border rounded-lg p-6">
+<h1 class="text-2xl font-semibold mb-4">Job Description Analyzer</h1>
+
+<div class="grid gap-4">
+<input id="company" class="border p-2 rounded" placeholder="Company name">
+<input id="role" class="border p-2 rounded" placeholder="Role">
+<textarea id="jd" rows="6" class="border p-2 rounded" placeholder="Paste Job Description"></textarea>
+
+<button onclick="analyzeJD()" class="bg-primary text-white py-2 rounded">
+Analyze
+</button>
+</div>
+</section>
+
+<!-- ================= RESULTS ================= -->
+<section id="results" class="hidden bg-white border rounded-lg p-6 space-y-6">
+
+<h2 class="text-xl font-semibold">Results</h2>
+
+<div class="text-lg">
+Readiness Score:
+<span id="score" class="text-primary font-bold"></span>/100
+</div>
+
+<!-- ================= COMPANY INTEL ================= -->
+<div id="companyIntel" class="border rounded-lg p-4 bg-gray-50 space-y-2"></div>
+
+<p class="text-xs text-gray-500">
+Demo Mode: Company intel generated heuristically.
+</p>
+
+<!-- ================= SKILLS ================= -->
+<div>
+<h3 class="font-semibold mb-2">Key Skills Extracted</h3>
+<div id="skills" class="flex flex-wrap gap-2"></div>
+</div>
+
+<!-- ================= ROUND MAPPING ================= -->
+<div>
+<h3 class="font-semibold mb-2">Interview Round Mapping</h3>
+<div id="rounds" class="space-y-4 border-l pl-4"></div>
+</div>
+
+<!-- ================= ACTION NEXT ================= -->
+<div class="border-t pt-4">
+<h3 class="font-semibold mb-1">Action Next</h3>
+<p id="actionNext" class="text-sm text-gray-600"></p>
+</div>
+
+</section>
+
+<!-- ================= HISTORY ================= -->
+<section class="bg-white border rounded-lg p-6">
+<h2 class="text-xl font-semibold mb-3">History</h2>
+<ul id="history" class="space-y-2 text-sm"></ul>
+</section>
+
+</div>
+
+<script>
+/* ================= DATA ================= */
+const ENTERPRISES = ["amazon","infosys","tcs","wipro","accenture","google","microsoft"]
+
+const SKILL_MAP = {
+ "Core CS":["dsa","oop","dbms","os"],
+ "Web":["react","node","express"],
+ "Data":["sql","mongodb"],
+}
+
+/* ================= HEURISTICS ================= */
+function inferCompanyIntel(name){
+ const n = name.toLowerCase()
+ let size="Startup", industry="Technology Services"
+
+ if(ENTERPRISES.some(e=>n.includes(e))){
+  size="Enterprise"
+ }
+
+ let focus =
+ size==="Enterprise"
+ ? "Structured interviews focusing on DSA, core CS fundamentals, and consistency."
+ : "Practical problem solving with emphasis on real-world projects and tech stack depth."
+
+ return { name, size, industry, focus }
+}
+
+/* ================= ROUND ENGINE ================= */
+function buildRounds(size, skills){
+ const rounds=[]
+
+ if(size==="Enterprise"){
+  rounds.push({
+   title:"Online Test",
+   why:"Filters candidates at scale using objective problem-solving ability.",
+   focus:"DSA + Aptitude"
+  })
+  rounds.push({
+   title:"Technical Interview",
+   why:"Evaluates depth of CS fundamentals and structured thinking.",
+   focus:"DSA + Core CS"
+  })
+  rounds.push({
+   title:"Project & Tech Discussion",
+   why:"Assesses application of knowledge in real projects.",
+   focus:"Projects + Stack"
+  })
+  rounds.push({
+   title:"HR Round",
+   why:"Checks culture fit, communication, and long-term intent.",
+   focus:"Behavioral"
+  })
+ } else {
+  rounds.push({
+   title:"Practical Coding",
+   why:"Tests ability to build and debug real solutions quickly.",
+   focus:"Live coding"
+  })
+  if(skills.Web){
+   rounds.push({
+    title:"System / Stack Discussion",
+    why:"Evaluates understanding of chosen tech stack.",
+    focus:"React / Node / APIs"
+   })
+  }
+  rounds.push({
+   title:"Culture Fit",
+   why:"Ensures alignment with fast-paced startup environment.",
+   focus:"Ownership & mindset"
+  })
+ }
+
+ return rounds
+}
+
+/* ================= CORE FLOW ================= */
+let activeEntry=null
+
+function analyzeJD(){
+ const company=companyEl.value.trim()
+ const jd=jdEl.value.toLowerCase()
+
+ const skills={}
+ Object.entries(SKILL_MAP).forEach(([c,k])=>{
+  const f=k.filter(x=>jd.includes(x))
+  if(f.length) skills[c]=f
+ })
+
+ const intel=company?inferCompanyIntel(company):null
+ const rounds=intel?buildRounds(intel.size,skills):[]
+
+ activeEntry={
+  id:crypto.randomUUID(),
+  createdAt:new Date().toLocaleString(),
+  company,
+  skills,
+  companyIntel:intel,
+  rounds,
+  readinessScore:50
+ }
+
+ saveEntry()
+ render()
+}
+
+/* ================= RENDER ================= */
+function render(){
+ results.classList.remove("hidden")
+ score.textContent=activeEntry.readinessScore
+
+ // Company Intel
+ companyIntel.innerHTML = activeEntry.companyIntel
+ ? `
+ <div><strong>${activeEntry.companyIntel.name}</strong></div>
+ <div>Industry: ${activeEntry.companyIntel.industry}</div>
+ <div>Size: ${activeEntry.companyIntel.size}</div>
+ <div class="text-sm text-gray-600">
+ Typical Hiring Focus: ${activeEntry.companyIntel.focus}
+ </div>
+ `
+ : ""
+
+ // Skills
+ skills.innerHTML=""
+ Object.values(activeEntry.skills).flat().forEach(s=>{
+  skills.innerHTML+=`<span class="px-3 py-1 border rounded text-sm">${s}</span>`
+ })
+
+ // Rounds
+ rounds.innerHTML=activeEntry.rounds.map(r=>`
+ <div class="relative">
+  <div class="absolute -left-2 top-2 w-3 h-3 bg-primary rounded-full"></div>
+  <div class="ml-4">
+   <div class="font-medium">${r.title}</div>
+   <div class="text-sm text-gray-600">${r.focus}</div>
+   <div class="text-xs text-gray-500">${r.why}</div>
+  </div>
+ </div>
+ `).join("")
+
+ // Action Next
+ actionNext.textContent =
+ activeEntry.companyIntel?.size==="Enterprise"
+ ? "Start with DSA practice for Round 1."
+ : "Build and revise practical projects for early rounds."
+}
+
+/* ================= HISTORY ================= */
+function saveEntry(){
+ const h=JSON.parse(localStorage.getItem("history")||"[]")
+ h.unshift(activeEntry)
+ localStorage.setItem("history",JSON.stringify(h))
+ loadHistory()
+}
+
+function loadHistory(){
+ const h=JSON.parse(localStorage.getItem("history")||"[]")
+ history.innerHTML=h.map(e=>`
+ <li class="border p-2 rounded cursor-pointer"
+ onclick="activeEntry=${JSON.stringify(e)};render()">
+ ${e.createdAt} — ${e.company||"N/A"}
+ </li>`).join("")
+}
+
+/* ================= INIT ================= */
+const companyEl=company,jdEl=jd
+const results=document.getElementById("results")
+const score=document.getElementById("score")
+const skills=document.getElementById("skills")
+const rounds=document.getElementById("rounds")
+const companyIntel=document.getElementById("companyIntel")
+const history=document.getElementById("history")
+const actionNext=document.getElementById("actionNext")
+
+loadHistory()
+</script>
+
+</body>
+</html>

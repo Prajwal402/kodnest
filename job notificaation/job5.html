@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Job Notification Tracker</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=Playfair+Display:wght@500;600&display=swap" rel="stylesheet">
+
+<style>
+:root{
+  --bg:#F7F6F3;
+  --text:#111;
+  --accent:#8B0000;
+  --muted:rgba(17,17,17,.65);
+  --border:rgba(0,0,0,.08);
+  --serif:"Playfair Display",serif;
+  --sans:"Inter",system-ui,sans-serif;
+}
+body{
+  margin:0;
+  background:var(--bg);
+  font-family:var(--sans);
+  color:var(--text);
+}
+header{
+  padding:16px;
+  border-bottom:1px solid var(--border);
+  display:flex;
+  justify-content:space-between;
+}
+main{
+  max-width:1100px;
+  margin:auto;
+  padding:64px 16px;
+}
+h1{
+  font-family:var(--serif);
+  font-size:40px;
+  margin:0 0 24px;
+}
+section{margin-bottom:64px;}
+label{display:block;font-size:14px;margin-bottom:6px;}
+input,select{
+  width:100%;
+  padding:10px;
+  margin-bottom:16px;
+  border-radius:6px;
+  border:1px solid rgba(0,0,0,.2);
+}
+button{
+  padding:10px 16px;
+  border-radius:6px;
+  border:none;
+  background:var(--accent);
+  color:#fff;
+  cursor:pointer;
+}
+.card{
+  border:1px solid var(--border);
+  padding:20px;
+  border-radius:6px;
+  margin-bottom:16px;
+}
+.badge{
+  font-size:12px;
+  padding:2px 8px;
+  border-radius:12px;
+  display:inline-block;
+}
+.green{background:#e3f1e6;color:#2e6b3f;}
+.amber{background:#f7eddc;color:#8a6a28;}
+.neutral{background:#efefef;color:#555;}
+.grey{background:#f2f2f2;color:#999;}
+.toggle{
+  margin:24px 0;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <strong>Job Notification Tracker</strong>
+</header>
+
+<main>
+
+<!-- SETTINGS -->
+<section>
+  <h1>Preferences</h1>
+
+  <label>Role Keywords</label>
+  <input id="roleKeywords" placeholder="backend, java">
+
+  <label>Preferred Location</label>
+  <select id="location">
+    <option value="">Any</option>
+    <option>Bengaluru</option>
+    <option>Remote</option>
+  </select>
+
+  <label>Mode</label>
+  <select id="mode">
+    <option value="">Any</option>
+    <option>Remote</option>
+    <option>Hybrid</option>
+    <option>Onsite</option>
+  </select>
+
+  <label>Experience</label>
+  <select id="experience">
+    <option value="">Any</option>
+    <option>Fresher</option>
+    <option>0-1</option>
+    <option>1-3</option>
+  </select>
+
+  <label>Skills</label>
+  <input id="skills" placeholder="java, sql">
+
+  <label>Minimum Match Score: <span id="scoreLabel">40</span></label>
+  <input type="range" min="0" max="100" value="40" id="minScore">
+
+  <button onclick="savePrefs()">Save Preferences</button>
+</section>
+
+<!-- DASHBOARD -->
+<section>
+  <h1>Dashboard</h1>
+
+  <div class="toggle">
+    <label>
+      <input type="checkbox" id="onlyMatches">
+      Show only jobs above my threshold
+    </label>
+  </div>
+
+  <div id="jobs"></div>
+</section>
+
+</main>
+
+<script>
+/* ===== SAMPLE JOBS ===== */
+const jobs = [
+  {
+    id:1,
+    title:"Junior Backend Developer",
+    company:"Infosys",
+    location:"Bengaluru",
+    mode:"Remote",
+    experience:"0-1",
+    skills:["java","sql"],
+    source:"LinkedIn",
+    postedDaysAgo:1,
+    salaryRange:"6–10 LPA",
+    description:"Backend role working on APIs and databases."
+  },
+  {
+    id:2,
+    title:"React Developer (1-3)",
+    company:"Zoho",
+    location:"Chennai",
+    mode:"Hybrid",
+    experience:"1-3",
+    skills:["react","javascript"],
+    source:"Naukri",
+    postedDaysAgo:6,
+    salaryRange:"10–18 LPA",
+    description:"Frontend role building UI components."
+  }
+];
+
+/* ===== PREFERENCES ===== */
+function savePrefs(){
+  const prefs={
+    roleKeywords:roleKeywords.value.split(",").map(x=>x.trim().toLowerCase()).filter(Boolean),
+    preferredLocations:[location.value].filter(Boolean),
+    preferredMode:[mode.value].filter(Boolean),
+    experienceLevel:experience.value,
+    skills:skills.value.split(",").map(x=>x.trim().toLowerCase()).filter(Boolean),
+    minMatchScore:+minScore.value
+  };
+  localStorage.setItem("jobTrackerPreferences",JSON.stringify(prefs));
+  renderJobs();
+}
+
+minScore.oninput=()=>scoreLabel.textContent=minScore.value;
+
+/* ===== MATCH SCORE ===== */
+function score(job,p){
+  let s=0;
+  if(p.roleKeywords.some(k=>job.title.toLowerCase().includes(k))) s+=25;
+  if(p.roleKeywords.some(k=>job.description.toLowerCase().includes(k))) s+=15;
+  if(p.preferredLocations.includes(job.location)) s+=15;
+  if(p.preferredMode.includes(job.mode)) s+=10;
+  if(p.experienceLevel && p.experienceLevel===job.experience) s+=10;
+  if(job.skills.some(sk=>p.skills.includes(sk))) s+=15;
+  if(job.postedDaysAgo<=2) s+=5;
+  if(job.source==="LinkedIn") s+=5;
+  return Math.min(s,100);
+}
+
+/* ===== RENDER ===== */
+function renderJobs(){
+  const prefs=JSON.parse(localStorage.getItem("jobTrackerPreferences")||"null");
+  const box=document.getElementById("jobs");
+  box.innerHTML="";
+
+  if(!prefs){
+    box.innerHTML="<p class='muted'>Set your preferences to activate intelligent matching.</p>";
+    return;
+  }
+
+  jobs.forEach(j=>{
+    const m=score(j,prefs);
+    if(onlyMatches.checked && m<prefs.minMatchScore) return;
+
+    const b=m>=80?"green":m>=60?"amber":m>=40?"neutral":"grey";
+
+    box.innerHTML+=`
+      <div class="card">
+        <strong>${j.title}</strong><br>
+        ${j.company} • ${j.location} • ${j.mode}<br>
+        ${j.salaryRange}<br>
+        <span class="badge ${b}">${m}% Match</span>
+      </div>`;
+  });
+}
+
+onlyMatches.onchange=renderJobs;
+renderJobs();
+</script>
+
+</body>
+</html>

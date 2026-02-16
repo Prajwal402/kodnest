@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>AI Resume Builder</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+
+<!-- Fonts -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Playfair+Display:wght@500;600&display=swap" rel="stylesheet">
+
+<style>
+/* ================= BASE DESIGN ================= */
+:root{
+  --bg:#F7F6F3;
+  --text:#111;
+  --border:rgba(0,0,0,.12);
+}
+*{box-sizing:border-box}
+body{
+  margin:0;
+  background:var(--bg);
+  color:var(--text);
+  font-family:Inter,system-ui,sans-serif;
+}
+h1,h2,h3{font-family:"Playfair Display",serif}
+.container{max-width:1100px;margin:auto;padding:24px}
+.card{
+  background:#fff;border:1px solid var(--border);
+  border-radius:6px;padding:24px
+}
+.topbar{
+  display:flex;justify-content:space-between;align-items:center;
+  border-bottom:1px solid var(--border);padding:16px 24px
+}
+.nav a{margin-left:24px;text-decoration:none;color:#555;font-size:14px}
+.nav a.active{color:#111;font-weight:600}
+button{
+  background:#111;color:#fff;border:none;
+  padding:10px 16px;border-radius:4px;cursor:pointer
+}
+button.secondary{
+  background:#fff;color:#111;border:1px solid var(--border)
+}
+
+/* ================= RESUME ================= */
+.resume{
+  background:#fff;
+  border:1px solid var(--border);
+  padding:40px;
+  line-height:1.6;
+}
+.resume h2{margin:0}
+.resume h3{margin-top:24px;margin-bottom:6px}
+.resume p{margin:0 0 6px 0}
+.resume hr{
+  border:none;border-top:1px solid #000;margin:16px 0
+}
+
+/* Avoid awkward page breaks */
+.resume section{
+  page-break-inside:avoid;
+  break-inside:avoid;
+}
+
+/* ================= PRINT STYLES ================= */
+@media print{
+  body{
+    background:#fff;
+  }
+  .topbar,
+  .nav,
+  .no-print{
+    display:none !important;
+  }
+  .container{
+    max-width:none;
+    padding:0;
+  }
+  .resume{
+    border:none;
+    padding:0;
+    margin:0;
+  }
+  @page{
+    margin:20mm;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<!-- ================= NAV ================= -->
+<header class="topbar no-print">
+  <strong>AI Resume Builder</strong>
+  <nav class="nav">
+    <a href="#/" id="nav-home">Home</a>
+    <a href="#/builder" id="nav-builder">Builder</a>
+    <a href="#/preview" id="nav-preview">Preview</a>
+    <a href="#/proof" id="nav-proof">Proof</a>
+  </nav>
+</header>
+
+<!-- ================= HOME ================= -->
+<section id="home" class="container">
+  <div class="card">
+    <h1>Build a Resume That Gets Read.</h1>
+    <p style="max-width:600px;color:#555">
+      A calm, professional resume builder designed for clarity and export reliability.
+    </p>
+    <br>
+    <button onclick="go('/builder')">Start Building</button>
+  </div>
+</section>
+
+<!-- ================= BUILDER ================= -->
+<section id="builder" class="container" style="display:none">
+  <div class="card">
+    <p>Builder already implemented (unchanged).</p>
+  </div>
+</section>
+
+<!-- ================= PREVIEW ================= -->
+<section id="preview" class="container" style="display:none">
+
+  <!-- EXPORT CONTROLS -->
+  <div class="card no-print" style="margin-bottom:16px">
+    <strong>Export</strong>
+    <p id="exportWarning" style="font-size:13px;color:#b45309;display:none">
+      Your resume may look incomplete.
+    </p>
+    <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap">
+      <button onclick="printResume()">Print / Save as PDF</button>
+      <button class="secondary" onclick="copyAsText()">Copy Resume as Text</button>
+    </div>
+  </div>
+
+  <!-- RESUME -->
+  <div id="resumePreview" class="resume"></div>
+
+</section>
+
+<!-- ================= PROOF ================= -->
+<section id="proof" class="container" style="display:none">
+  <div class="card">
+    <h2>Proof & Artifacts</h2>
+    <p style="color:#555">Submission artifacts will live here.</p>
+  </div>
+</section>
+
+<script>
+/* ================= STATE ================= */
+const DATA_KEY="resumeBuilderData"
+const state=JSON.parse(localStorage.getItem(DATA_KEY))||{
+  name:"",email:"",phone:"",location:"",
+  summary:"",education:"",
+  experience:"",projects:"",
+  skills:"",links:""
+}
+
+/* ================= RENDER RESUME ================= */
+function renderResume(){
+  const sections=[]
+
+  if(state.name){
+    sections.push(`
+      <section>
+        <h2>${state.name}</h2>
+        <p>${state.email} · ${state.phone} · ${state.location}</p>
+        <hr>
+      </section>
+    `)
+  }
+
+  if(state.summary){
+    sections.push(`<section><h3>Summary</h3><p>${state.summary}</p></section>`)
+  }
+  if(state.education){
+    sections.push(`<section><h3>Education</h3><p>${nl(state.education)}</p></section>`)
+  }
+  if(state.experience){
+    sections.push(`<section><h3>Experience</h3><p>${nl(state.experience)}</p></section>`)
+  }
+  if(state.projects){
+    sections.push(`<section><h3>Projects</h3><p>${nl(state.projects)}</p></section>`)
+  }
+  if(state.skills){
+    sections.push(`<section><h3>Skills</h3><p>${state.skills}</p></section>`)
+  }
+  if(state.links){
+    sections.push(`<section><h3>Links</h3><p>${state.links}</p></section>`)
+  }
+
+  resumePreview.innerHTML = sections.join("")
+}
+
+/* ================= EXPORT ================= */
+function printResume(){
+  validateBeforeExport()
+  window.print()
+}
+
+function copyAsText(){
+  validateBeforeExport()
+
+  const text = `
+${state.name}
+${state.email} | ${state.phone} | ${state.location}
+
+SUMMARY
+${state.summary}
+
+EDUCATION
+${state.education}
+
+EXPERIENCE
+${state.experience}
+
+PROJECTS
+${state.projects}
+
+SKILLS
+${state.skills}
+
+LINKS
+${state.links}
+  `.trim()
+
+  navigator.clipboard.writeText(text)
+  alert("Resume copied as text.")
+}
+
+/* ================= VALIDATION ================= */
+function validateBeforeExport(){
+  const hasName = !!state.name
+  const hasWork = state.projects.trim() || state.experience.trim()
+  exportWarning.style.display = hasName && hasWork ? "none" : "block"
+}
+
+/* ================= UTIL ================= */
+function nl(t){ return t.replace(/\n/g,"<br>") }
+
+/* ================= ROUTER ================= */
+function go(p){location.hash=p}
+function route(){
+  const p=location.hash||"#/"
+  home.style.display=p==="#/"?"block":"none"
+  builder.style.display=p==="#/builder"?"block":"none"
+  preview.style.display=p==="#/preview"?"block":"none"
+  proof.style.display=p==="#/proof"?"block":"none"
+
+  if(p==="#/preview") renderResume()
+}
+window.addEventListener("hashchange",route)
+route()
+
+/* ================= REFS ================= */
+const home=home,builder=builder,preview=preview,proof=proof
+const resumePreview=document.getElementById("resumePreview")
+const exportWarning=document.getElementById("exportWarning")
+</script>
+
+</body>
+</html>

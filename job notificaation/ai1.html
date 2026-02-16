@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>KodNest Premium Build System — Project 3</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+tailwind.config = {
+  theme: {
+    extend: {
+      colors: {
+        bg: "#F7F6F3",
+        primary: "#8B0000"
+      }
+    }
+  }
+}
+</script>
+</head>
+
+<body class="bg-bg text-gray-900">
+
+<div class="min-h-screen flex flex-col">
+
+<!-- ================= TOP BAR ================= -->
+<header class="border-b bg-bg px-6 py-3 flex items-center justify-between">
+  <div class="font-semibold">AI Resume Builder</div>
+  <div id="stepIndicator" class="text-sm text-gray-600">
+    Project 3 — Step 1 of 8
+  </div>
+  <div id="statusBadge"
+    class="px-3 py-1 text-xs border rounded">
+    In Progress
+  </div>
+</header>
+
+<!-- ================= CONTEXT HEADER ================= -->
+<section class="px-6 py-6">
+  <h1 id="contextTitle" class="text-2xl font-semibold mb-1">
+    Problem Definition
+  </h1>
+  <p id="contextDesc" class="text-gray-600 max-w-xl">
+    Clearly define the resume problem this product solves.
+  </p>
+</section>
+
+<!-- ================= WORKSPACE ================= -->
+<main class="flex-1 px-6 pb-24">
+  <div class="grid grid-cols-1 lg:grid-cols-10 gap-6">
+
+    <!-- PRIMARY WORKSPACE -->
+    <section class="lg:col-span-7 bg-white border rounded-lg p-6">
+      <div id="primaryContent" class="text-gray-600">
+        Use this space to work on the current step.
+      </div>
+    </section>
+
+    <!-- SECONDARY PANEL -->
+    <aside class="lg:col-span-3 bg-white border rounded-lg p-6 space-y-4">
+
+      <div>
+        <label class="text-sm font-medium">Copy This Into Lovable</label>
+        <textarea id="lovableText"
+          class="w-full border rounded p-2 mt-1 text-sm"
+          rows="6"
+          placeholder="Paste build prompt here"></textarea>
+      </div>
+
+      <button onclick="copyLovable()"
+        class="w-full border rounded py-2 text-sm">
+        Copy
+      </button>
+
+      <button class="w-full bg-primary text-white rounded py-2 text-sm">
+        Build in Lovable
+      </button>
+
+      <div class="flex gap-2">
+        <button onclick="markWorked(true)"
+          class="flex-1 border rounded py-1 text-sm">
+          It Worked
+        </button>
+        <button onclick="markWorked(false)"
+          class="flex-1 border rounded py-1 text-sm">
+          Error
+        </button>
+      </div>
+
+      <button onclick="addArtifact()"
+        class="w-full border rounded py-2 text-sm">
+        Add Screenshot / Artifact
+      </button>
+
+      <p id="artifactHint" class="text-xs text-gray-500">
+        Artifact required to unlock next step.
+      </p>
+
+    </aside>
+  </div>
+</main>
+
+<!-- ================= PROOF FOOTER ================= -->
+<footer class="fixed bottom-0 left-0 right-0 bg-bg border-t px-6 py-3 flex gap-4 text-sm">
+  <span id="footerStatus">□ Artifact Added</span>
+  <span>□ Step Verified</span>
+  <span>□ Ready to Proceed</span>
+</footer>
+
+</div>
+
+<script>
+/* =====================================================
+   ROUTES & STEPS
+===================================================== */
+
+const STEPS = [
+ { id: "01-problem", title: "Problem Definition", desc: "Define the problem clearly." },
+ { id: "02-market", title: "Market Analysis", desc: "Who needs this and why?" },
+ { id: "03-architecture", title: "Architecture", desc: "System-level design." },
+ { id: "04-hld", title: "High-Level Design", desc: "Major components and flow." },
+ { id: "05-lld", title: "Low-Level Design", desc: "Detailed component logic." },
+ { id: "06-build", title: "Build", desc: "Implement core system." },
+ { id: "07-test", title: "Test", desc: "Verify functionality." },
+ { id: "08-ship", title: "Ship", desc: "Finalize and prepare release." }
+]
+
+/* =====================================================
+   STATE
+===================================================== */
+
+let currentStepIndex = 0
+
+function getArtifactKey(i) {
+  return `rb_step_${i + 1}_artifact`
+}
+
+/* =====================================================
+   ROUTER
+===================================================== */
+
+function route() {
+  const hash = location.hash.replace("#/rb/", "")
+  const idx = STEPS.findIndex(s => s.id === hash)
+  if (idx >= 0) currentStepIndex = idx
+  else currentStepIndex = 0
+
+  // GATING: prevent skipping
+  for (let i = 0; i < currentStepIndex; i++) {
+    if (!localStorage.getItem(getArtifactKey(i))) {
+      currentStepIndex = i
+      location.hash = "#/rb/" + STEPS[i].id
+      break
+    }
+  }
+
+  renderStep()
+}
+
+window.addEventListener("hashchange", route)
+
+/* =====================================================
+   RENDER
+===================================================== */
+
+function renderStep() {
+  const step = STEPS[currentStepIndex]
+
+  stepIndicator.textContent =
+    `Project 3 — Step ${currentStepIndex + 1} of 8`
+
+  contextTitle.textContent = step.title
+  contextDesc.textContent = step.desc
+
+  primaryContent.textContent =
+    `This is the workspace for "${step.title}".`
+
+  const hasArtifact = localStorage.getItem(getArtifactKey(currentStepIndex))
+  footerStatus.textContent =
+    hasArtifact ? "✓ Artifact Added" : "□ Artifact Added"
+
+  statusBadge.textContent =
+    currentStepIndex === 7 && hasArtifact
+      ? "Ready to Ship"
+      : "In Progress"
+}
+
+/* =====================================================
+   ACTIONS
+===================================================== */
+
+function addArtifact() {
+  localStorage.setItem(getArtifactKey(currentStepIndex), "true")
+  footerStatus.textContent = "✓ Artifact Added"
+
+  // Auto move to next step
+  if (currentStepIndex < STEPS.length - 1) {
+    location.hash = "#/rb/" + STEPS[currentStepIndex + 1].id
+  }
+}
+
+function markWorked(ok) {
+  alert(ok ? "Marked as working." : "Marked as error.")
+}
+
+function copyLovable() {
+  navigator.clipboard.writeText(lovableText.value)
+  alert("Copied")
+}
+
+/* =====================================================
+   PROOF PAGE
+===================================================== */
+
+if (location.hash === "#/rb/proof") {
+  document.body.innerHTML = `
+  <div class="p-6 max-w-4xl mx-auto">
+    <h1 c

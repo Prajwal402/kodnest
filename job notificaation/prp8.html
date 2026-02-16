@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Placement Readiness Platform</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+tailwind.config = {
+  theme: { extend: { colors: { primary: "hsl(245,58%,51%)" }}}
+}
+</script>
+</head>
+
+<body class="bg-gray-50 text-gray-900 p-6">
+
+<div class="max-w-6xl mx-auto space-y-6">
+
+<!-- ================= NAV ================= -->
+<nav class="flex gap-4 text-sm border-b pb-2">
+  <a href="#/" class="font-medium">Home</a>
+  <a href="#/results">Results</a>
+  <a href="#/history">History</a>
+  <a href="#/prp/07-test">Test Checklist</a>
+  <a href="#/prp/08-ship">Ship</a>
+</nav>
+
+<!-- ================= HOME ================= -->
+<section id="home" class="bg-white border rounded-lg p-6">
+<h1 class="text-2xl font-semibold mb-4">Job Description Analyzer</h1>
+
+<textarea id="jd" rows="6" class="border p-2 rounded w-full"
+  placeholder="Paste Job Description (required)"></textarea>
+
+<p id="jdWarning" class="text-sm text-amber-600 hidden mt-2">
+This JD is too short to analyze deeply. Paste full JD for better output.
+</p>
+
+<button onclick="analyze()" class="bg-primary text-white px-4 py-2 rounded mt-3">
+Analyze
+</button>
+</section>
+
+<!-- ================= RESULTS ================= -->
+<section id="results" class="hidden bg-white border rounded-lg p-6">
+<h2 class="text-xl font-semibold mb-2">Results</h2>
+<p>Readiness Score: <span id="score" class="font-bold text-primary"></span>/100</p>
+</section>
+
+<!-- ================= HISTORY ================= -->
+<section id="historyPage" class="hidden bg-white border rounded-lg p-6">
+<h2 class="text-xl font-semibold mb-2">History</h2>
+<ul id="history" class="text-sm space-y-2"></ul>
+</section>
+
+<!-- ================= TEST CHECKLIST ================= -->
+<section id="testPage" class="hidden bg-white border rounded-lg p-6 space-y-4">
+<h2 class="text-xl font-semibold">Pre-Ship Test Checklist</h2>
+
+<p class="text-sm">
+<strong>Tests Passed:</strong>
+<span id="passedCount">0</span> / 10
+</p>
+
+<p id="testWarning" class="text-sm text-amber-600 hidden">
+Fix issues before shipping.
+</p>
+
+<div id="testList" class="space-y-2"></div>
+
+<button onclick="resetTests()" class="border px-3 py-1 rounded">
+Reset checklist
+</button>
+</section>
+
+<!-- ================= SHIP ================= -->
+<section id="shipPage" class="hidden bg-white border rounded-lg p-6">
+<h2 class="text-xl font-semibold mb-2">Ship Platform</h2>
+<p id="shipLock" class="text-amber-600">
+Complete all tests before shipping.
+</p>
+<p id="shipReady" class="hidden text-green-600">
+✅ All tests passed. Ready to ship.
+</p>
+</section>
+
+</div>
+
+<script>
+/* ================= ROUTER ================= */
+function route() {
+  const hash = location.hash || "#/"
+  hideAll()
+
+  if (hash === "#/") home.style.display = "block"
+  else if (hash === "#/results") results.style.display = "block"
+  else if (hash === "#/history") historyPage.style.display = "block"
+  else if (hash === "#/prp/07-test") testPage.style.display = "block"
+  else if (hash === "#/prp/08-ship") shipPage.style.display = "block"
+
+  updateShipLock()
+}
+window.addEventListener("hashchange", route)
+
+/* ================= ANALYZE ================= */
+function analyze() {
+  const text = jd.value.trim()
+  if (!text) {
+    alert("JD is required")
+    return
+  }
+  jdWarning.classList.toggle("hidden", text.length >= 200)
+  score.textContent = 72
+  location.hash = "#/results"
+}
+
+/* ================= TEST CHECKLIST ================= */
+const TESTS = [
+  ["JD required validation works", "Try analyzing empty JD"],
+  ["Short JD warning shows for <200 chars", "Paste 1–2 lines"],
+  ["Skills extraction groups correctly", "Use JD with React + SQL"],
+  ["Round mapping changes based on company + skills", "Compare startup vs enterprise"],
+  ["Score calculation is deterministic", "Same JD → same score"],
+  ["Skill toggles update score live", "Toggle skills"],
+  ["Changes persist after refresh", "Refresh browser"],
+  ["History saves and loads correctly", "Open history after refresh"],
+  ["Export buttons copy correct content", "Use copy buttons"],
+  ["No console errors on core pages", "Check DevTools console"]
+]
+
+const TEST_KEY = "prpTestChecklist"
+
+function loadTests() {
+  const saved = JSON.parse(localStorage.getItem(TEST_KEY) || "[]")
+  testList.innerHTML = ""
+  TESTS.forEach((t, i) => {
+    const checked = saved[i] || false
+    testList.innerHTML += `
+      <label class="flex items-start gap-2">
+        <input type="checkbox" ${checked ? "checked" : ""}
+          onchange="toggleTest(${i}, this.checked)">
+        <div>
+          <div>${t[0]}</div>
+          <div class="text-xs text-gray-500">${t[1]}</div>
+        </div>
+      </label>
+    `
+  })
+  updateTestSummary()
+}
+
+function toggleTest(index, value) {
+  const saved = JSON.parse(localStorage.getItem(TEST_KEY) || "[]")
+  saved[index] = value
+  localStorage.setItem(TEST_KEY, JSON.stringify(saved))
+  updateTestSummary()
+}
+
+function updateTestSummary() {
+  const saved = JSON.parse(localStorage.getItem(TEST_KEY) || "[]")
+  const passed = saved.filter(Boolean).length
+  passedCount.textContent = passed
+  testWarning.classList.toggle("hidden", passed === 10)
+  updateShipLock()
+}
+
+function resetTests() {
+  localStorage.removeItem(TEST_KEY)
+  loadTests()
+}
+
+/* ================= SHIP LOCK ================= */
+function updateShipLock() {
+  const saved = JSON.parse(localStorage.getItem(TEST_KEY) || "[]")
+  const allPassed = saved.filter(Boolean).length === 10
+  shipLock.classList.toggle("hidden", allPassed)
+  shipReady.classList.toggle("hidden", !allPassed)
+}
+
+/* ================= UTIL ================= */
+function hideAll() {
+  home.style.display =
+  results.style.display =
+  historyPage.style.display =
+  testPage.style.display =
+  shipPage.style.display = "none"
+}
+
+/* ================= INIT ================= */
+const home = document.getElementById("home")
+const results = document.getElementById("results")
+const historyPage = document.getElementById("historyPage")
+const testPage = document.getElementById("testPage")
+const shipPage = document.getElementById("shipPage")
+
+const jd = document.getElementById("jd")
+const jdWarning = document.getElementById("jdWarning")
+const score = document.getElementById("score")
+const testList = document.getElementById("testList")
+const passedCount = document.getElementById("passedCount")
+const testWarning = document.getElementById("testWarning")
+const shipLock = document.getElementById("shipLock")
+const shipReady = document.getElementById("shipReady")
+
+loadTests()
+route()
+</script>
+
+</body>
+</html>

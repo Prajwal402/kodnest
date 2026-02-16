@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>AI Resume Builder</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+
+<!-- Fonts -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Playfair+Display:wght@500;600&display=swap" rel="stylesheet">
+
+<style>
+/* ================= DESIGN SYSTEM ================= */
+:root {
+  --bg:#F7F6F3;
+  --text:#111;
+  --border:rgba(0,0,0,.12);
+  --accent:#8B0000;
+}
+
+* { box-sizing:border-box; }
+
+body {
+  margin:0;
+  background:var(--bg);
+  color:var(--text);
+  font-family:Inter,system-ui,sans-serif;
+}
+
+h1,h2,h3 {
+  font-family:"Playfair Display",serif;
+}
+
+.container {
+  max-width:1200px;
+  margin:auto;
+  padding:24px;
+}
+
+.topbar {
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  border-bottom:1px solid var(--border);
+  padding:16px 24px;
+}
+
+.nav a {
+  margin-left:24px;
+  text-decoration:none;
+  color:#555;
+  font-size:14px;
+}
+
+.nav a.active {
+  color:#111;
+  font-weight:600;
+}
+
+.card {
+  background:#fff;
+  border:1px solid var(--border);
+  border-radius:6px;
+  padding:24px;
+}
+
+.grid {
+  display:grid;
+  gap:24px;
+}
+
+.grid-2 {
+  grid-template-columns:1fr 1fr;
+}
+
+label {
+  font-size:13px;
+  color:#444;
+}
+
+input, textarea {
+  width:100%;
+  border:1px solid var(--border);
+  padding:10px;
+  border-radius:4px;
+  font-family:inherit;
+}
+
+button {
+  background:var(--accent);
+  color:#fff;
+  border:none;
+  padding:10px 16px;
+  border-radius:4px;
+  cursor:pointer;
+}
+
+button.secondary {
+  background:#fff;
+  color:#111;
+  border:1px solid var(--border);
+}
+
+/* ================= PILLS ================= */
+.pill-row {
+  display:flex;
+  flex-wrap:wrap;
+  gap:6px;
+  margin:6px 0;
+}
+
+.pill {
+  border:1px solid var(--border);
+  padding:4px 8px;
+  border-radius:999px;
+  font-size:12px;
+  display:flex;
+  align-items:center;
+  gap:6px;
+}
+
+.pill button {
+  border:none;
+  background:none;
+  cursor:pointer;
+  font-size:12px;
+  color:#555;
+}
+
+/* ================= RESUME PREVIEW ================= */
+.resume {
+  background:#fff;
+  border:1px solid var(--border);
+  padding:40px;
+  line-height:1.6;
+}
+
+.resume h2 {
+  margin:0;
+}
+
+.resume h3 {
+  margin-top:24px;
+  margin-bottom:6px;
+}
+
+.resume hr {
+  border:none;
+  border-top:1px solid #000;
+  margin:16px 0;
+}
+</style>
+</head>
+
+<body>
+
+<!-- ================= NAV ================= -->
+<header class="topbar">
+  <strong>AI Resume Builder</strong>
+  <nav class="nav">
+    <a href="#/" id="nav-home">Home</a>
+    <a href="#/builder" id="nav-builder">Builder</a>
+    <a href="#/preview" id="nav-preview">Preview</a>
+    <a href="#/proof" id="nav-proof">Proof</a>
+  </nav>
+</header>
+
+<!-- ================= HOME ================= -->
+<section id="home" class="container">
+  <div class="card">
+    <h1>Build a Resume That Gets Read.</h1>
+    <p style="max-width:600px;color:#555">
+      A calm, structured resume builder with live preview.
+    </p>
+    <br>
+    <button onclick="go('/builder')">Start Building</button>
+  </div>
+</section>
+
+<!-- ================= BUILDER ================= -->
+<section id="builder" class="container" style="display:none">
+<div class="grid grid-2">
+
+<!-- LEFT -->
+<div class="card">
+<h2>Resume Details</h2>
+
+<label>Full Name</label>
+<input id="name">
+
+<label>Email</label>
+<input id="email">
+
+<label>Phone</label>
+<input id="phone">
+
+<label>Location</label>
+<input id="location">
+
+<label>Summary</label>
+<textarea id="summary" rows="4"></textarea>
+
+<!-- ===== SKILLS ===== -->
+<h3>Skills</h3>
+
+<label>Technical Skills (<span id="techCount">0</span>)</label>
+<div id="techSkills" class="pill-row"></div>
+<input placeholder="Add technical skill" onkeydown="addSkill(event,'technical')">
+
+<label>Soft Skills (<span id="softCount">0</span>)</label>
+<div id="softSkills" class="pill-row"></div>
+<input placeholder="Add soft skill" onkeydown="addSkill(event,'soft')">
+
+<label>Tools & Technologies (<span id="toolCount">0</span>)</label>
+<div id="toolSkills" class="pill-row"></div>
+<input placeholder="Add tool" onkeydown="addSkill(event,'tools')">
+
+<button class="secondary" onclick="suggestSkills()">✨ Suggest Skills</button>
+
+<!-- ===== PROJECTS ===== -->
+<h3 style="margin-top:24px">Projects</h3>
+<button class="secondary" onclick="addProject()">Add Project</button>
+<div id="projectsList"></div>
+</div>
+
+<!-- RIGHT -->
+<div class="resume" id="previewContent"></div>
+
+</div>
+</section>
+
+<!-- ================= PREVIEW ================= -->
+<section id="preview" class="container" style="display:none">
+  <div class="resume" id="previewOnly"></div>
+</section>
+
+<!-- ================= PROOF ================= -->
+<section id="proof" class="container" style="display:none">
+  <div class="card">
+    <h2>Proof</h2>
+    <p style="color:#555">Artifacts will be added here.</p>
+  </div>
+</section>
+
+<script>
+/* ================= STATE ================= */
+const STORAGE_KEY = "resumeBuilderData"
+
+const state = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {
+  name:"",
+  email:"",
+  phone:"",
+  location:"",
+  summary:"",
+  skills:{ technical:[], soft:[], tools:[] },
+  projects:[]
+}
+
+/* ================= SAVE ================= */
+function save() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state))
+  render()
+}
+
+/* ================= SKILLS ================= */
+function addSkill(e, category) {
+  if (e.key !== "Enter") return
+  e.preventDefault()
+  const value = e.target.value.trim()
+  if (!value) return
+  state.skills[category].push(value)
+  e.target.value = ""
+  save()
+}
+
+function removeSkill(category, index) {
+  state.skills[category].splice(index, 1)
+  save()
+}
+
+function suggestSkills() {
+  const btn = event.target
+  btn.disabled = true
+  btn.textContent = "Loading..."
+  setTimeout(() => {
+    state.skills.technical.push("TypeScript","React","Node.js","PostgreSQL","GraphQL")
+    state.skills.soft.push("Team Leadership","Problem Solving")
+    state.skills.tools.push("Git","Docker","AWS")
+    btn.disabled = false
+    btn.textContent = "✨ Suggest Skills"
+    save()
+  }, 1000)
+}
+
+/* ================= PROJECTS ================= */
+function addProject() {
+  state.projects.push({
+    title:"",
+    description:"",
+    tech:[],
+    live:"",
+    github:"",
+    open:true
+  })
+  save()
+}
+
+function toggleProject(i) {
+  state.projects[i].open = !state.projects[i].open
+  save()
+}
+
+function deleteProject(i) {
+  state.projects.splice(i,1)
+  save()
+}
+
+function addProjectTech(e,i) {
+  if (e.key !== "Enter") return
+  e.preventDefault()
+  const value = e.target.value.trim()
+  if (!value) return
+  state.projects[i].tech.push(value)
+  e.target.value = ""
+  save()
+}
+
+function removeProjectTech(i,t) {
+  state.projects[i].tech.splice(t,1)
+  save()
+}
+
+/* ================= RENDER ================= */
+function render() {
+  techSkills.innerHTML = state.skills.technical.map((s,i)=>
+    `<span class="pill">${s}<button onclick="removeSkill('technical',${i})">×</button></span>`
+  ).join("")
+  softSkills.innerHTML = state.skills.soft.map((s,i)=>
+    `<span class="pill">${s}<button onclick="removeSkill('soft',${i})">×</button></span>`
+  ).join("")
+  toolSkills.innerHTML = state.skills.tools.map((s,i)=>
+    `<span class="pill">${s}<button onclick="removeSkill('tools',${i})">×</button></span>`
+  ).join("")
+
+  techCount.textContent = state.skills.technical.length
+  softCount.textContent = state.skills.soft.length
+  toolCount.textContent = state.skills.tools.length
+
+  projectsList.innerHTML = state.projects.map((p,i)=>`
+    <div class="card" style="margin-top:12px">
+      <div style="display:flex;justify-content:space-between;cursor:pointer"
+        onclick="toggleProject(${i})">
+        <strong>${p.title || "Untitled Project"}</strong>
+        <span>${p.open ? "−" : "+"}</span>
+      </div>
+      ${p.open ? `
+        <label>Title</label>
+        <input value="${p.title}"
+          oninput="state.projects[${i}].title=this.value;save()">
+
+        <label>Description</label>
+        <textarea maxlength="200"
+          oninput="state.projects[${i}].description=this.value;save()">${p.description}</textarea>
+        <small>${p.description.length}/200</small>
+
+        <label>Tech Stack</label>
+        <div class="pill-row">
+          ${p.tech.map((t,ti)=>`
+            <span class="pill">${t}
+              <button onclick="removeProjectTech(${i},${ti})">×</button>
+            </span>`).join("")}
+        </div>
+        <input placeholder="Add tech" onkeydown="addProjectTech(event,${i})">
+
+        <label>Live URL</label>
+        <input value="${p.live}"
+          oninput="state.projects[${i}].live=this.value;save()">
+
+        <label>GitHub URL</label>
+        <input value="${p.github}"
+          oninput="state.projects[${i}].github=this.value;save()">
+
+        <button class="secondary" onclick="deleteProject(${i})">Delete</button>
+      ` : ""}
+    </div>
+  `).join("")
+
+  renderPreview()
+}
+
+/* ================= PREVIEW ================= */
+function renderPreview() {
+  const out = []
+
+  if (state.name) {
+    out.push(`
+      <h2>${state.name}</h2>
+      <p>${state.email} · ${state.phone} · ${state.location}</p>
+      <hr>
+    `)
+  }
+
+  if (state.summary) {
+    out.push(`<h3>Summary</h3><p>${state.summary}</p>`)
+  }
+
+  const groups = [
+    ["Technical Skills", state.skills.technical],
+    ["Soft Skills", state.skills.soft],
+    ["Tools & Technologies", state.skills.tools]
+  ]
+
+  groups.forEach(([title, arr]) => {
+    if (arr.length) {
+      out.push(`
+        <h3>${title}</h3>
+        <div class="pill-row">
+          ${arr.map(s=>`<span class="pill">${s}</span>`).join("")}
+        </div>
+      `)
+    }
+  })
+
+  if (state.projects.length) {
+    out.push(`<h3>Projects</h3>`)
+    state.projects.forEach(p => {
+      out.push(`
+        <div class="card" style="margin-bottom:12px">
+          <strong>${p.title}</strong>
+          <p>${p.description}</p>
+          <div class="pill-row">
+            ${p.tech.map(t=>`<span class="pill">${t}</span>`).join("")}
+          </div>
+          <p>${p.live || ""} ${p.github || ""}</p>
+        </div>
+      `)
+    })
+  }
+
+  previewContent.innerHTML = out.join("")
+  previewOnly.innerHTML = previewContent.innerHTML
+}
+
+/* ================= ROUTER ================= */
+function go(p){ location.hash=p }
+function route(){
+  const p = location.hash || "#/"
+  home.style.display = p==="#/" ? "block" : "none"
+  builder.style.display = p==="#/builder" ? "block" : "none"
+  preview.style.display = p==="#/preview" ? "block" : "none"
+  proof.style.display = p==="#/proof" ? "block" : "none"
+}
+window.addEventListener("hashchange", route)
+
+/* ================= INIT ================= */
+["name","email","phone","location","summary"].forEach(id=>{
+  const el = document.getElementById(id)
+  el.value = state[id]
+  el.oninput = e => { state[id] = e.target.value; save() }
+})
+
+render()
+route()
+</script>
+
+</body>
+</html>

@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>AI Resume Builder</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+
+<!-- Fonts -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Playfair+Display:wght@500;600&display=swap" rel="stylesheet">
+
+<style>
+/* ================= DESIGN SYSTEM ================= */
+:root{
+  --bg:#F7F6F3;
+  --text:#111;
+  --border:rgba(0,0,0,.12);
+  --accent:hsl(168,60%,40%); /* teal default */
+}
+
+*{box-sizing:border-box}
+body{
+  margin:0;
+  background:var(--bg);
+  color:var(--text);
+  font-family:Inter,system-ui,sans-serif;
+}
+h1,h2,h3{margin:0}
+.container{max-width:1200px;margin:auto;padding:24px}
+.card{
+  background:#fff;
+  border:1px solid var(--border);
+  border-radius:6px;
+  padding:24px;
+}
+.grid{display:grid;gap:24px}
+.grid-2{grid-template-columns:1fr 1fr}
+
+label{font-size:13px;color:#444}
+input,textarea{
+  width:100%;
+  border:1px solid var(--border);
+  padding:10px;
+  border-radius:4px;
+  font-family:inherit;
+}
+
+button{
+  background:var(--accent);
+  color:#fff;
+  border:none;
+  padding:10px 16px;
+  border-radius:4px;
+  cursor:pointer;
+}
+
+button.secondary{
+  background:#fff;
+  color:#111;
+  border:1px solid var(--border);
+}
+
+/* ================= TEMPLATE PICKER ================= */
+.template-picker{
+  display:flex;
+  gap:12px;
+  margin-bottom:12px;
+}
+
+.template-card{
+  width:120px;
+  height:90px;
+  border:2px solid var(--border);
+  border-radius:6px;
+  padding:6px;
+  cursor:pointer;
+  position:relative;
+  background:#fff;
+}
+
+.template-card.active{
+  border-color:#2563eb;
+}
+
+.template-card.active::after{
+  content:"✓";
+  position:absolute;
+  top:4px;
+  right:6px;
+  font-size:12px;
+  color:#2563eb;
+  font-weight:600;
+}
+
+.template-sketch{
+  width:100%;
+  height:100%;
+  background:linear-gradient(
+    to bottom,
+    #000 10%,
+    #ddd 10%,
+    #ddd 20%,
+    #fff 20%
+  );
+}
+
+/* ================= COLOR PICKER ================= */
+.color-picker{
+  display:flex;
+  gap:10px;
+  margin-bottom:16px;
+}
+
+.color-dot{
+  width:20px;
+  height:20px;
+  border-radius:50%;
+  cursor:pointer;
+  border:2px solid #fff;
+  outline:1px solid var(--border);
+}
+
+.color-dot.active{
+  outline:2px solid #000;
+}
+
+/* ================= RESUME ================= */
+.resume{
+  background:#fff;
+  min-height:820px;
+  padding:40px;
+  line-height:1.6;
+}
+
+/* Classic */
+.resume.classic h2{
+  font-family:"Playfair Display",serif;
+  color:var(--accent);
+}
+.resume.classic hr{
+  border:none;
+  border-top:1px solid var(--accent);
+  margin:16px 0;
+}
+
+/* Modern */
+.resume.modern{
+  display:grid;
+  grid-template-columns:35% 65%;
+  padding:0;
+}
+.modern .sidebar{
+  background:var(--accent);
+  color:#fff;
+  padding:32px;
+}
+.modern .content{
+  padding:32px;
+}
+.modern h2{color:#fff}
+
+/* Minimal */
+.resume.minimal{
+  padding:48px;
+}
+.resume.minimal h2{
+  font-family:Inter,sans-serif;
+  font-weight:600;
+  color:#000;
+}
+
+/* ================= TOAST ================= */
+.toast{
+  position:fixed;
+  bottom:24px;
+  right:24px;
+  background:#111;
+  color:#fff;
+  padding:12px 16px;
+  border-radius:6px;
+  font-size:14px;
+  display:none;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+<div class="grid grid-2">
+
+<!-- ================= BUILDER (LEFT) ================= -->
+<div class="card">
+  <h2>Resume Content</h2>
+
+  <label>Name</label>
+  <input id="name">
+
+  <label>Summary</label>
+  <textarea id="summary" rows="4"></textarea>
+
+  <label>Skills (comma separated)</label>
+  <input id="skills">
+
+  <label>Projects (one per line)</label>
+  <textarea id="projects" rows="4"></textarea>
+</div>
+
+<!-- ================= PREVIEW (RIGHT) ================= -->
+<div>
+
+  <!-- TEMPLATE PICKER -->
+  <div class="template-picker">
+    <div class="template-card" onclick="setTemplate('classic')">
+      <div class="template-sketch"></div>
+    </div>
+    <div class="template-card" onclick="setTemplate('modern')">
+      <div class="template-sketch"></div>
+    </div>
+    <div class="template-card" onclick="setTemplate('minimal')">
+      <div class="template-sketch"></div>
+    </div>
+  </div>
+
+  <!-- COLOR PICKER -->
+  <div class="color-picker">
+    <div class="color-dot" style="background:hsl(168,60%,40%)"
+      onclick="setColor('hsl(168,60%,40%)')"></div>
+    <div class="color-dot" style="background:hsl(220,60%,35%)"
+      onclick="setColor('hsl(220,60%,35%)')"></div>
+    <div class="color-dot" style="background:hsl(345,60%,35%)"
+      onclick="setColor('hsl(345,60%,35%)')"></div>
+    <div class="color-dot" style="background:hsl(150,50%,30%)"
+      onclick="setColor('hsl(150,50%,30%)')"></div>
+    <div class="color-dot" style="background:hsl(0,0%,25%)"
+      onclick="setColor('hsl(0,0%,25%)')"></div>
+  </div>
+
+  <!-- DOWNLOAD -->
+  <button class="secondary" onclick="downloadPDF()">Download PDF</button>
+
+  <!-- PREVIEW -->
+  <div id="resume" class="resume"></div>
+</div>
+
+</div>
+</div>
+
+<div id="toast" class="toast">PDF export ready! Check your downloads.</div>
+
+<script>
+/* ================= STATE ================= */
+const KEY="resumeTemplateState"
+const state=JSON.parse(localStorage.getItem(KEY))||{
+  name:"",
+  summary:"",
+  skills:"",
+  projects:"",
+  template:"classic",
+  color:"hsl(168,60%,40%)"
+}
+
+/* ================= SAVE ================= */
+function save(){
+  localStorage.setItem(KEY,JSON.stringify(state))
+  render()
+}
+
+/* ================= TEMPLATE ================= */
+function setTemplate(t){
+  state.template=t
+  save()
+}
+function setColor(c){
+  state.color=c
+  document.documentElement.style.setProperty("--accent",c)
+  save()
+}
+
+/* ================= RENDER ================= */
+function render(){
+  document.documentElement.style.setProperty("--accent",state.color)
+
+  document.querySelectorAll(".template-card")
+    .forEach((el,i)=>{
+      el.classList.toggle("active",
+        ["classic","modern","minimal"][i]===state.template)
+    })
+
+  document.querySelectorAll(".color-dot")
+    .forEach(dot=>{
+      dot.classList.toggle("active",
+        dot.style.background===state.color)
+    })
+
+  let html=""
+  if(state.template==="classic"){
+    html=`
+      <h2>${state.name}</h2>
+      <hr>
+      <p>${state.summary}</p>
+      <h3>Skills</h3><p>${state.skills}</p>
+      <h3>Projects</h3><p>${state.projects.replace(/\n/g,"<br>")}</p>
+    `
+  }
+
+  if(state.template==="modern"){
+    html=`
+      <div class="sidebar">
+        <h2>${state.name}</h2>
+        <p>${state.skills}</p>
+      </div>
+      <div class="content">
+        <p>${state.summary}</p>
+        <h3>Projects</h3>
+        <p>${state.projects.replace(/\n/g,"<br>")}</p>
+      </div>
+    `
+  }
+
+  if(state.template==="minimal"){
+    html=`
+      <h2>${state.name}</h2>
+      <p>${state.summary}</p>
+      <p>${state.skills}</p>
+      <p>${state.projects.replace(/\n/g,"<br>")}</p>
+    `
+  }
+
+  resume.className="resume "+state.template
+  resume.innerHTML=html
+}
+
+/* ================= EXPORT ================= */
+function downloadPDF(){
+  toast.style.display="block"
+  setTimeout(()=>toast.style.display="none",2500)
+}
+
+/* ================= BIND ================= */
+["name","summary","skills","projects"].forEach(id=>{
+  const el=document.getElementById(id)
+  el.value=state[id]
+  el.oninput=e=>{state[id]=e.target.value;save()}
+})
+
+render()
+</script>
+
+</body>
+</html>

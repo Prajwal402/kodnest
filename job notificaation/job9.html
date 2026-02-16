@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Final Proof — Job Notification Tracker</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial, Helvetica, sans-serif;
+      background: #f6f6f6;
+      color: #111;
+    }
+
+    .container {
+      max-width: 820px;
+      margin: 40px auto;
+      background: #fff;
+      border-radius: 12px;
+      padding: 28px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.05);
+    }
+
+    h1 {
+      font-size: 22px;
+      margin-bottom: 6px;
+    }
+
+    .subtitle {
+      font-size: 13px;
+      color: #666;
+      margin-bottom: 24px;
+    }
+
+    .section {
+      margin-bottom: 28px;
+    }
+
+    .section h2 {
+      font-size: 16px;
+      margin-bottom: 12px;
+    }
+
+    .steps {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    .step {
+      border: 1px solid #eee;
+      padding: 10px;
+      border-radius: 8px;
+      font-size: 13px;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .done { color: #15803d; }
+    .pending { color: #b45309; }
+
+    .field {
+      margin-bottom: 14px;
+    }
+
+    .field label {
+      display: block;
+      font-size: 13px;
+      margin-bottom: 4px;
+    }
+
+    .field input {
+      width: 100%;
+      padding: 8px;
+      font-size: 14px;
+      border-radius: 6px;
+      border: 1px solid #ccc;
+    }
+
+    .error {
+      font-size: 11px;
+      color: #b91c1c;
+      margin-top: 2px;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 4px 10px;
+      font-size: 12px;
+      border-radius: 999px;
+      margin-top: 6px;
+    }
+
+    .badge.not { background: #e5e7eb; }
+    .badge.progress { background: #fde68a; }
+    .badge.shipped { background: #bbf7d0; }
+
+    .actions {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 20px;
+    }
+
+    .btn {
+      padding: 8px 14px;
+      border-radius: 8px;
+      border: 1px solid #ddd;
+      background: #fff;
+      cursor: pointer;
+      font-size: 13px;
+    }
+
+    .confirm {
+      font-size: 13px;
+      color: #15803d;
+      margin-top: 10px;
+    }
+
+    textarea {
+      position: absolute;
+      left: -9999px;
+    }
+  </style>
+</head>
+
+<body>
+
+<div class="container">
+  <h1>Project 1 — Job Notification Tracker</h1>
+  <div class="subtitle">Final Proof & Submission</div>
+
+  <!-- STATUS -->
+  <div id="statusBadge" class="badge not">Not Started</div>
+
+  <!-- SECTION A -->
+  <div class="section">
+    <h2>A) Step Completion Summary</h2>
+    <div class="steps" id="steps"></div>
+  </div>
+
+  <!-- SECTION B -->
+  <div class="section">
+    <h2>B) Artifact Collection</h2>
+
+    <div class="field">
+      <label>Lovable Project Link</label>
+      <input id="lovable" placeholder="https://..." />
+      <div class="error" id="lovableErr"></div>
+    </div>
+
+    <div class="field">
+      <label>GitHub Repository Link</label>
+      <input id="github" placeholder="https://github.com/..." />
+      <div class="error" id="githubErr"></div>
+    </div>
+
+    <div class="field">
+      <label>Live Deployment URL</label>
+      <input id="deploy" placeholder="https://vercel.app/..." />
+      <div class="error" id="deployErr"></div>
+    </div>
+  </div>
+
+  <!-- ACTIONS -->
+  <div class="actions">
+    <button class="btn" onclick="copySubmission()">Copy Final Submission</button>
+  </div>
+
+  <div id="confirmMsg" class="confirm" style="display:none;">
+    Project 1 Shipped Successfully.
+  </div>
+</div>
+
+<textarea id="clipboard"></textarea>
+
+<script>
+  const LINK_KEY = "jtFinalLinks"
+  const TEST_KEY = "jtTestChecklist"
+
+  const stepsData = [
+    "Preferences & Matching",
+    "Match Score Engine",
+    "Saved Jobs",
+    "Status Tracking",
+    "Daily Digest",
+    "Filters & Sorting",
+    "Test Checklist",
+    "Final Proof"
+  ]
+
+  const stepsEl = document.getElementById("steps")
+  const statusBadge = document.getElementById("statusBadge")
+  const confirmMsg = document.getElementById("confirmMsg")
+
+  const fields = {
+    lovable: document.getElementById("lovable"),
+    github: document.getElementById("github"),
+    deploy: document.getElementById("deploy")
+  }
+
+  const errors = {
+    lovable: document.getElementById("lovableErr"),
+    github: document.getElementById("githubErr"),
+    deploy: document.getElementById("deployErr")
+  }
+
+  let links = JSON.parse(localStorage.getItem(LINK_KEY) || "{}")
+
+  Object.keys(fields).forEach(k => {
+    if (links[k]) fields[k].value = links[k]
+    fields[k].addEventListener("input", () => validate())
+  })
+
+  function isValidURL(v) {
+    try { new URL(v); return true } catch { return false }
+  }
+
+  function validate() {
+    let validLinks = true
+
+    Object.keys(fields).forEach(k => {
+      if (!fields[k].value || !isValidURL(fields[k].value)) {
+        errors[k].textContent = "Valid URL required"
+        validLinks = false
+      } else {
+        errors[k].textContent = ""
+        links[k] = fields[k].value
+      }
+    })
+
+    localStorage.setItem(LINK_KEY, JSON.stringify(links))
+    updateStatus(validLinks)
+  }
+
+  function updateStatus(validLinks) {
+    const tests = JSON.parse(localStorage.getItem(TEST_KEY) || "{}")
+    const testsPassed = Object.values(tests).filter(Boolean).length === 10
+
+    let status = "Not Started"
+    if (validLinks || testsPassed) status = "In Progress"
+    if (validLinks && testsPassed) status = "Shipped"
+
+    statusBadge.className = "badge " +
+      (status === "Shipped" ? "shipped" :
+       status === "In Progress" ? "progress" : "not")
+
+    statusBadge.textContent = status
+
+    confirmMsg.style.display = status === "Shipped" ? "block" : "none"
+  }
+
+  function renderSteps() {
+    stepsEl.innerHTML = ""
+    stepsData.forEach((s, i) => {
+      const div = document.createElement("div")
+      div.className = "step"
+      div.innerHTML = `
+        <span>${s}</span>
+        <span class="${i < 7 ? "done" : "pending"}">
+          ${i < 7 ? "Completed" : "Pending"}
+        </span>
+      `
+      stepsEl.appendChild(div)
+    })
+  }
+
+  function copySubmission() {
+    validate()
+
+    const tests = JSON.parse(localStorage.getItem(TEST_KEY) || {})
+    if (
+      !links.lovable ||
+      !links.github ||
+      !links.deploy ||
+      Object.values(tests).filter(Boolean).length !== 10
+    ) {
+      alert("Complete all links and tests before final submission.")
+      return
+    }
+
+    const text = `
+Job Notification Tracker — Final Submission
+
+Lovable Project:
+${links.lovable}
+
+GitHub Repository:
+${links.github}
+
+Live Deployment:
+${links.deploy}
+
+Core Features:
+- Intelligent match scoring
+- Daily digest simulation
+- Status tracking
+- Test checklist enforced
+    `.trim()
+
+    const ta = document.getElementById("clipboard")
+    ta.value = text
+    ta.select()
+    document.execCommand("copy")
+    alert("Final submission copied.")
+  }
+
+  renderSteps()
+  validate()
+</script>
+
+</body>
+</html>

@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Placement Readiness Platform</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+
+  <!-- Tailwind CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            primary: "hsl(245, 58%, 51%)"
+          }
+        }
+      }
+    }
+  </script>
+</head>
+
+<body class="bg-gray-50 text-gray-900 p-6">
+
+<div class="max-w-6xl mx-auto space-y-6">
+
+  <!-- ===================== ANALYZE ===================== -->
+  <section class="bg-white border rounded-lg p-6">
+    <h1 class="text-2xl font-semibold mb-4">Job Description Analyzer</h1>
+
+    <div class="grid gap-4">
+      <input id="company" class="border rounded p-2" placeholder="Company name" />
+      <input id="role" class="border rounded p-2" placeholder="Role" />
+      <textarea id="jd" rows="7" class="border rounded p-2"
+        placeholder="Paste Job Description here"></textarea>
+
+      <button onclick="analyze()"
+        class="bg-primary text-white py-2 rounded hover:opacity-90">
+        Analyze JD
+      </button>
+    </div>
+  </section>
+
+  <!-- ===================== RESULTS ===================== -->
+  <section id="results" class="hidden bg-white border rounded-lg p-6 space-y-6">
+    <h2 class="text-xl font-semibold">Analysis Results</h2>
+
+    <div class="text-lg font-medium">
+      Readiness Score: <span id="score" class="text-primary"></span>/100
+    </div>
+
+    <!-- Skills -->
+    <div>
+      <h3 class="font-semibold mb-2">Key Skills Extracted</h3>
+      <div id="skills" class="space-y-1"></div>
+    </div>
+
+    <!-- Checklist -->
+    <div>
+      <h3 class="font-semibold mb-2">Round-wise Preparation Checklist</h3>
+      <div id="checklist" class="space-y-3"></div>
+    </div>
+
+    <!-- Plan -->
+    <div>
+      <h3 class="font-semibold mb-2">7-Day Preparation Plan</h3>
+      <div id="plan" class="space-y-2"></div>
+    </div>
+
+    <!-- Questions -->
+    <div>
+      <h3 class="font-semibold mb-2">Likely Interview Questions</h3>
+      <ul id="questions" class="list-disc ml-6 space-y-1"></ul>
+    </div>
+  </section>
+
+  <!-- ===================== HISTORY ===================== -->
+  <section class="bg-white border rounded-lg p-6">
+    <h2 class="text-xl font-semibold mb-4">History</h2>
+    <ul id="history" class="space-y-2"></ul>
+  </section>
+
+</div>
+
+<script>
+/* ===================== SKILL MAP ===================== */
+const SKILL_MAP = {
+  "Core CS": ["dsa","oop","dbms","os","operating system","networks"],
+  "Languages": ["java","python","javascript","typescript","c","c++","c#","go"],
+  "Web": ["react","next.js","node.js","express","rest","graphql"],
+  "Data": ["sql","mongodb","postgresql","mysql","redis"],
+  "Cloud/DevOps": ["aws","azure","gcp","docker","kubernetes","ci/cd","linux"],
+  "Testing": ["selenium","cypress","playwright","junit","pytest"]
+}
+
+/* ===================== CORE LOGIC ===================== */
+function extractSkills(jd) {
+  const t = jd.toLowerCase()
+  const out = {}
+  for (const cat in SKILL_MAP) {
+    const found = SKILL_MAP[cat].filter(k => t.includes(k))
+    if (found.length) out[cat] = [...new Set(found)]
+  }
+  if (!Object.keys(out).length)
+    out["General"] = ["General fresher stack"]
+  return out
+}
+
+function buildChecklist(skills) {
+  const base = {
+    "Round 1": [
+      "Aptitude basics",
+      "OS & DBMS fundamentals",
+      "Time and space complexity"
+    ],
+    "Round 2": [
+      "Arrays and strings",
+      "Trees and graphs",
+      "Sorting and searching"
+    ],
+    "Round 3": [
+      "Project explanation",
+      "Tech stack deep dive"
+    ],
+    "Round 4": [
+      "HR behavioral questions",
+      "Communication clarity"
+    ]
+  }
+
+  if (skills.Web) base["Round 3"].push("Frontend concepts & state management")
+  if (skills.Data) base["Round 2"].push("SQL queries & indexing")
+  if (skills["Cloud/DevOps"]) base["Round 3"].push("Deployment & cloud basics")
+
+  return base
+}
+
+function buildPlan(skills) {
+  const plan = {
+    "Day 1–2": ["Core CS basics", "OS & DBMS"],
+    "Day 3–4": ["DSA practice"],
+    "Day 5": ["Projects & resume alignment"],
+    "Day 6": ["Mock interview questions"],
+    "Day 7": ["Revision & weak areas"]
+  }
+
+  if (skills.Web) plan["Day 5"].push("React / frontend revision")
+  if (skills.Data) plan["Day 4"].push("SQL practice")
+
+  return plan
+}
+
+function buildQuestions(skills) {
+  const q = []
+
+  if (skills["Core CS"])
+    q.push("How would you optimize search in sorted data?")
+  if (skills.Data)
+    q.push("Explain indexing in SQL and when it helps.")
+  if (skills.Web)
+    q.push("Explain state management options in React.")
+  if (skills.Languages?.includes("java"))
+    q.push("Explain JVM memory model.")
+  if (skills["Cloud/DevOps"])
+    q.push("Explain Docker vs virtual machines.")
+
+  while (q.length < 10)
+    q.push("Explain a challenging problem you solved.")
+
+  return q.slice(0,10)
+}
+
+function calculateScore(skills, company, role, jd) {
+  let score = 35
+  score += Math.min(Object.keys(skills).length * 5, 30)
+  if (company) score += 10
+  if (role) score += 10
+  if (jd.length > 800) score += 10
+  return Math.min(score, 100)
+}
+
+/* ===================== ANALYZE FLOW ===================== */
+function analyze() {
+  const company = companyEl.value.trim()
+  const role = roleEl.value.trim()
+  const jd = jdEl.value.trim()
+
+  const skills = extractSkills(jd)
+  const result = {
+    id: crypto.randomUUID(),
+    createdAt: new Date().toLocaleString(),
+    company,
+    role,
+    jd,
+    skills,
+    checklist: buildChecklist(skills),
+    plan: buildPlan(skills),
+    questions: buildQuestions(skills),
+    score: calculateScore(skills, company, role, jd)
+  }
+
+  saveHistory(result)
+  render(result)
+}
+
+function render(r) {
+  results.classList.remove("hidden")
+  scoreEl.textContent = r.score
+
+  skillsEl.innerHTML = Object.entries(r.skills)
+    .map(([c,s]) => `<div><strong>${c}:</strong> ${s.join(", ")}</div>`)
+    .join("")
+
+  checklistEl.innerHTML = Object.entries(r.checklist)
+    .map(([round,items]) =>
+      `<div><strong>${round}</strong><ul class="list-disc ml-6">
+        ${items.map(i=>`<li>${i}</li>`).join("")}
+      </ul></div>`
+    ).join("")
+
+  planEl.innerHTML = Object.entries(r.plan)
+    .map(([day,items]) =>
+      `<div><strong>${day}:</strong> ${items.join(", ")}</div>`
+    ).join("")
+
+  questionsEl.innerHTML = r.questions
+    .map(q=>`<li>${q}</li>`).join("")
+}
+
+/* ===================== HISTORY ===================== */
+function saveHistory(entry) {
+  const h = JSON.parse(localStorage.getItem("analysisHistory") || "[]")
+  h.unshift(entry)
+  localStorage.setItem("analysisHistory", JSON.stringify(h))
+  loadHistory()
+}
+
+function loadHistory() {
+  const h = JSON.parse(localStorage.getItem("analysisHistory") || "[]")
+  historyEl.innerHTML = h.map(e =>
+    `<li class="border rounded p-2 text-sm">
+      ${e.createdAt} — <strong>${e.company || "N/A"}</strong> —
+      ${e.role || "N/A"} — Score: ${e.score}
+    </li>`
+  ).join("")
+}
+
+/* ===================== INIT ===================== */
+const companyEl = document.getElementById("company")
+const roleEl = document.getElementById("role")
+const jdEl = document.getElementById("jd")
+const results = document.getElementById("results")
+const scoreEl = document.getElementById("score")
+const skillsEl = document.getElementById("skills")
+const checklistEl = document.getElementById("checklist")
+const planEl = document.getElementById("plan")
+const questionsEl = document.getElementById("questions")
+const historyEl = document.getElementById("history")
+
+loadHistory()
+</script>
+
+</body>
+</html>

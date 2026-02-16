@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>AI Resume Builder</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+
+<!-- Fonts -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Playfair+Display:wght@500;600&display=swap" rel="stylesheet">
+
+<style>
+:root {
+  --bg: #F7F6F3;
+  --text: #111111;
+  --border: rgba(0,0,0,0.12);
+  --accent: #8B0000;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: Inter, system-ui, sans-serif;
+}
+
+h1, h2, h3 {
+  font-family: "Playfair Display", serif;
+}
+
+.container {
+  max-width: 1200px;
+  margin: auto;
+  padding: 24px;
+}
+
+.topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid var(--border);
+  padding: 16px 24px;
+}
+
+.nav a {
+  margin-left: 24px;
+  text-decoration: none;
+  color: #555;
+  font-size: 14px;
+}
+
+.nav a.active {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.card {
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 24px;
+}
+
+input, textarea {
+  width: 100%;
+  border: 1px solid var(--border);
+  padding: 10px;
+  border-radius: 4px;
+  font-family: inherit;
+}
+
+label {
+  font-size: 13px;
+  color: #444;
+}
+
+button {
+  background: var(--accent);
+  color: #fff;
+  border: none;
+  padding: 10px 16px;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.grid {
+  display: grid;
+  gap: 24px;
+}
+
+.grid-2 {
+  grid-template-columns: 1fr 1fr;
+}
+
+.resume {
+  background: #fff;
+  border: 1px solid var(--border);
+  padding: 40px;
+}
+
+.resume h2 {
+  margin-bottom: 4px;
+}
+
+.resume hr {
+  border: none;
+  border-top: 1px solid #000;
+  margin: 16px 0;
+}
+
+.score {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.meter {
+  width: 120px;
+  height: 120px;
+  border-radius: 50%;
+  border: 8px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 600;
+}
+</style>
+</head>
+
+<body>
+
+<!-- ================= TOP NAV ================= -->
+<header class="topbar">
+  <strong>AI Resume Builder</strong>
+  <nav class="nav">
+    <a href="#/" id="nav-home">Home</a>
+    <a href="#/builder" id="nav-builder">Builder</a>
+    <a href="#/preview" id="nav-preview">Preview</a>
+    <a href="#/proof" id="nav-proof">Proof</a>
+  </nav>
+</header>
+
+<!-- ================= HOME ================= -->
+<section id="home" class="container">
+  <div class="card">
+    <h1>Build a Resume That Gets Read.</h1>
+    <p style="max-width:600px; color:#555">
+      A clean, structured resume builder designed for clarity,
+      impact, and ATS readiness.
+    </p>
+    <br>
+    <button onclick="go('/builder')">Start Building</button>
+  </div>
+</section>
+
+<!-- ================= BUILDER ================= -->
+<section id="builder" class="container" style="display:none">
+  <div class="grid grid-2">
+
+    <!-- LEFT: FORM -->
+    <div class="card">
+      <h2>Resume Details</h2>
+
+      <label>Full Name</label>
+      <input id="name">
+
+      <label>Email</label>
+      <input id="email">
+
+      <label>Phone</label>
+      <input id="phone">
+
+      <label>Location</label>
+      <input id="location">
+
+      <label>Summary</label>
+      <textarea id="summary" rows="4"></textarea>
+
+      <label>Education</label>
+      <textarea id="education" rows="3"></textarea>
+
+      <label>Experience (one per line)</label>
+      <textarea id="experience" rows="4"></textarea>
+
+      <label>Projects (one per line)</label>
+      <textarea id="projects" rows="4"></textarea>
+
+      <label>Skills (comma separated)</label>
+      <input id="skills">
+
+      <label>Links (GitHub / LinkedIn)</label>
+      <input id="links">
+    </div>
+
+    <!-- RIGHT: PREVIEW + ATS -->
+    <div>
+      <div class="card score">
+        <div class="meter" id="scoreMeter">0</div>
+        <div>
+          <strong>ATS Readiness Score</strong>
+          <div id="suggestions" style="font-size:13px;color:#555"></div>
+        </div>
+      </div>
+
+      <div class="resume" id="previewContent"></div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ================= PREVIEW ================= -->
+<section id="preview" class="container" style="display:none">
+  <div class="resume" id="previewOnly"></div>
+</section>
+
+<!-- ================= PROOF ================= -->
+<section id="proof" class="container" style="display:none">
+  <div class="card">
+    <h2>Proof & Artifacts</h2>
+    <p style="color:#555">Submission artifacts will live here.</p>
+  </div>
+</section>
+
+<script>
+/* ================= STATE ================= */
+const STORAGE_KEY = "resumeBuilderData"
+
+const state = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {
+  name:"", email:"", phone:"", location:"",
+  summary:"", education:"", experience:"",
+  projects:"", skills:"", links:""
+}
+
+/* ================= AUTOSAVE ================= */
+function save() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state))
+  render()
+}
+
+/* ================= ATS SCORING ================= */
+function computeATS() {
+  let score = 0
+  const suggestions = []
+
+  const summaryWords = state.summary.trim().split(/\s+/).filter(Boolean).length
+  if (summaryWords >= 40 && summaryWords <= 120) score += 15
+  else suggestions.push("Write a stronger summary (40–120 words).")
+
+  const projectCount = state.projects.split("\n").filter(Boolean).length
+  if (projectCount >= 2) score += 10
+  else suggestions.push("Add at least 2 projects.")
+
+  const expCount = state.experience.split("\n").filter(Boolean).length
+  if (expCount >= 1) score += 10
+  else suggestions.push("Add at least 1 experience entry.")
+
+  const skillCount = state.skills.split(",").filter(Boolean).length
+  if (skillCount >= 8) score += 10
+  else suggestions.push("Add more skills (target 8+).")
+
+  if (state.links) score += 10
+  else suggestions.push("Add GitHub or LinkedIn link.")
+
+  const hasNumbers = /(\\d|%|k)/i.test(state.experience + state.projects)
+  if (hasNumbers) score += 15
+  else suggestions.push("Add measurable impact (numbers) in bullets.")
+
+  if (state.education.trim()) score += 10
+  else suggestions.push("Complete education details.")
+
+  return { score: Math.min(score,100), suggestions: suggestions.slice(0,3) }
+}
+
+/* ================= RENDER ================= */
+function render() {
+  const ats = computeATS()
+  scoreMeter.textContent = ats.score
+  suggestions.innerHTML = ats.suggestions.map(s=>`• ${s}`).join("<br>")
+
+  const sections = []
+
+  if (state.name)
+    sections.push(`<h2>${state.name}</h2><p>${state.email} · ${state.phone} · ${state.location}</p><hr>`)
+
+  if (state.summary)
+    sections.push(`<h3>Summary</h3><p>${state.summary}</p>`)
+
+  if (state.education)
+    sections.push(`<h3>Education</h3><p>${state.education.replace(/\\n/g,"<br>")}</p>`)
+
+  if (state.experience)
+    sections.push(`<h3>Experience</h3><p>${state.experience.replace(/\\n/g,"<br>")}</p>`)
+
+  if (state.projects)
+    sections.push(`<h3>Projects</h3><p>${state.projects.replace(/\\n/g,"<br>")}</p>`)
+
+  if (state.skills)
+    sections.push(`<h3>Skills</h3><p>${state.skills}</p>`)
+
+  if (state.links)
+    sections.push(`<h3>Links</h3><p>${state.links}</p>`)
+
+  previewContent.innerHTML = sections.join("")
+  previewOnly.innerHTML = previewContent.innerHTML
+}
+
+/* ================= BIND ================= */
+["name","email","phone","location","summary","education",
+ "experience","projects","skills","links"].forEach(id=>{
+  const el = document.getElementById(id)
+  el.value = state[id]
+  el.addEventListener("input", e=>{
+    state[id] = e.target.value
+    save()
+  })
+})
+
+render()
+
+/* ================= ROUTER ================= */
+function go(path){ location.hash = path }
+
+function route() {
+  const path = location.hash || "#/"
+  home.style.display = path==="#/"?"block":"none"
+  builder.style.display = path==="#/builder"?"block":"none"
+  preview.style.display = path==="#/preview"?"block":"none"
+  proof.style.display = path==="#/proof"?"block":"none"
+}
+window.addEventListener("hashchange",route)
+route()
+
+/* ================= REFS ================= */
+const home=home,builder=builder,preview=preview,proof=proof
+const scoreMeter=scoreMeter,previewContent=previewContent,previewOnly=previewOnly
+</script>
+
+</body>
+</html>
